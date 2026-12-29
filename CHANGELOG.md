@@ -1,0 +1,68 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Sortable season roster statistics with participation, shared report filters,
+  and a link to each player's summary in the same scope.
+- Direct player addition and roster copying from the season workspace.
+- Optional set scores and match results, with overrides and report filters.
+- Settings for appearance, animation, interface size, sound, and editable
+  standard and custom roles.
+- Player summary charts and match trends with season scopes, peer mean and
+  median, and a separate multi-player comparison page.
+- Player profiles show first, middle and last names and preferred position.
+  Only the first name is required.
+- Dedicated season and player editors, with direct roster actions and a
+  read-only player summary.
+- A separate Players screen, editable season start dates, and optional jersey,
+  position, team role, and year on each player's season membership.
+- A preview for copying selected fields from another season for one player.
+  Matches keep the jersey and position captured when their roster was created.
+- Bulk season roster copying with shared and per-player sources, row and
+  field selection, and a preview that leaves existing target members untouched.
+- Match roster selection at setup and editing in Recorder. Availability
+  changes preserve historical counts, and jersey or position can be
+  corrected for a particular match.
+- Confirmed permanent deletion of matches, seasons and players, plus
+  separate season-roster removal and reversible player archiving.
+- Separate Match Review with multi-set selection, sortable player and team
+  totals, and a per-set breakdown calculated from the saved raw counts.
+- Open a match at its last-used set after restart. Add, renumber, complete,
+  reopen, and delete sets from the Recorder. New sets default to the lowest
+  unused number.
+- Durable set creation, renumbering, and deletion records as the foundation
+  for Match Review.
+- Saved action and count history in Match Review, with linked player and
+  outcome corrections and visible Undo/Redo results.
+- Offline desktop recorder prototype with local seasons, rosters, matches
+  and sets; all 27 R01 counters, derived player statistics, keyboard shortcuts,
+  raw-count correction, attack reclassification, notes, and session undo/redo.
+- Versioned local SQLite storage and automated checks for the R01 formulas,
+  durable writes, rollback, and set recovery.
+- R01 baseline documentation: HANDOFF, REQUIREMENTS, STATISTICAL_SPECIFICATION,
+  SOURCE_COMPARISON, DECISIONS, ARCHITECTURE, UI_SPECIFICATION,
+  IMPLEMENTATION_PLAN, and END_USER_VALIDATION.
+- Contribution policy: CONTRIBUTING.md (Conventional Commits, PR descriptions,
+  AI attribution, merging), AGENTS.md, and .github/pull_request_template.md.
+
+### Changed
+- Single-player charts now show directional performance colors and peer
+  reference bands. Match numbers are season-local, and player reports show
+  matches and sets played out of the selected totals.
+- Updated the visual identity and layout across the season workspace,
+  Recorder, Match Review, player reporting, dialogs, and settings.
+- Moved Record, Raw counts, and Match Review into a match sidebar. Removed
+  repeated instructions from the roster and recording screens. Derived
+  statistics are in Match Review; set tabs have separate create and edit dialogs.
+- Grouped the frontend by workflow and separated native Tauri commands,
+  recording validation, and SQLite recording queries. Existing data and
+  workflows are unaffected.
+- Replaced inline creation forms and the directory preview with dedicated
+  dialogs and a shared player summary. Unfinished reporting destinations
+  are marked as work in progress.
