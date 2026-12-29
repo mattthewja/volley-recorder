@@ -367,6 +367,12 @@ into the player summary. No schema change was needed.
       outside the circle, and add one-step counter-rotation. Verified in
       WebView2 with keyboard rotation, drag and Alt+drag, and unchanged
       scores, stats, and player selection after turning both ways.
+- [x] [Undo a court/bench swap](https://github.com/mattthewja/volley-recorder/issues/18)
+      independently of recording Undo. Add a brief toast and persistent
+      toolbar action, larger jersey numbers, and editable role colors.
+      Verified 28 Rust tests, 19 TypeScript tests, and a Windows v11-to-v12
+      smoke run covering toast and toolbar undo, a recorded rally between
+      swap and undo, visual hierarchy, and default and custom role colors.
 
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.

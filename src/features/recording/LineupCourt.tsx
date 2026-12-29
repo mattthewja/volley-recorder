@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { CourtPositions, LineupEdit, SetLineup } from "../../model/lineup";
 import type { SetPlayer } from "../../model/recording";
 import type { MatchRosterMember, Player, Role } from "../../model/roster";
@@ -21,7 +21,11 @@ type Props = {
   onEdit: (edit: LineupEdit) => Promise<string | null>;
 };
 
-type Card = { name: string; jersey: string | null; position: string | null; shortPosition: string | null };
+type Card = { name: string; jersey: string | null; position: string | null; shortPosition: string | null; color: string | null };
+
+function cardColor(card: Card | null): (CSSProperties & { "--role-color": string }) | undefined {
+  return card?.color ? { "--role-color": card.color } : undefined;
+}
 
 function CardFace({ card }: { card: Card }) {
   return <>
@@ -41,10 +45,18 @@ export function LineupCourt({ lineup, players, directory, matchRoster, roles, se
   const [moving, setMoving] = useState<number>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [swapToast, setSwapToast] = useState<number>();
+  const [toastFocused, setToastFocused] = useState(false);
   const positions = lineup.current;
   const courtOccupied = positions.some(Boolean);
   const bench = players.filter(({ id, available }) => available && !positions.includes(id));
   const locked = busy || pending;
+
+  useEffect(() => {
+    if (swapToast === undefined || toastFocused) return;
+    const timer = window.setTimeout(() => setSwapToast(undefined), 5000);
+    return () => window.clearTimeout(timer);
+  }, [swapToast, toastFocused]);
 
   function playerName(id: number | null) {
     if (id === null) return "Vacant";
@@ -58,8 +70,9 @@ export function LineupCourt({ lineup, players, directory, matchRoster, roles, se
   function cardFor(id: number): Card {
     const member = matchRoster.find(({ player_id }) => player_id === id);
     const position = member?.position ?? null;
-    const shortPosition = roles.find(({ name }) => name.toLowerCase() === position?.toLowerCase())?.short_name ?? null;
-    return { name: playerName(id), jersey: member?.jersey ?? null, position, shortPosition };
+    const role = roles.find(({ name }) => name.toLowerCase() === position?.toLowerCase());
+    return { name: playerName(id), jersey: member?.jersey ?? null, position,
+      shortPosition: role?.short_name ?? null, color: role?.color ?? null };
   }
 
   async function save(edit: LineupEdit) {
@@ -94,6 +107,9 @@ export function LineupCourt({ lineup, players, directory, matchRoster, roles, se
     if (destination !== null) next[destination] = player;
     if (await save({ kind: "current", positions: next })) {
       setMoving(undefined);
+      setToastFocused(false);
+      const swappedWithBench = source < 0 && destination !== null && positions[destination] !== null;
+      setSwapToast(swappedWithBench ? lineup.revision : undefined);
     }
   }
 
@@ -108,8 +124,12 @@ export function LineupCourt({ lineup, players, directory, matchRoster, roles, se
 
   const drag = useLineupDrag(editing, locked, dropPlayer);
 
-  async function turn(kind: "rotate" | "counter_rotate") {
-    if (await save({ kind })) setMoving(undefined);
+  async function changeCourt(kind: "rotate" | "counter_rotate" | "undo_swap") {
+    if (await save({ kind })) {
+      setMoving(undefined);
+      setSwapToast(undefined);
+      setToastFocused(false);
+    }
   }
 
   function selectOnCourt(index: number) {
@@ -151,11 +171,13 @@ export function LineupCourt({ lineup, players, directory, matchRoster, roles, se
           {lineup.previous && !courtOccupied && <button type="button" disabled={locked}
             onClick={() => void save({ kind: "copy_previous" })}>Copy lineup from Set {lineup.previous.set_number}</button>}
         </>}
-        <div className="court-turns" role="group" aria-label="Court rotation">
+        <div className="court-turns" role="group" aria-label="Lineup controls">
+          <button type="button" disabled={locked || !lineup.can_undo_swap} aria-label="Undo lineup swap" title="Undo lineup swap"
+            onClick={() => void changeCourt("undo_swap")}><ViewIcon name="undo" /></button>
           <button type="button" disabled={locked || !courtOccupied} aria-label="Counter-rotate" title="Counter-rotate"
-            onClick={() => void turn("counter_rotate")}><ViewIcon name="counter-rotate" /></button>
+            onClick={() => void changeCourt("counter_rotate")}><ViewIcon name="counter-rotate" /></button>
           <button type="button" disabled={locked || !courtOccupied} aria-label="Rotate" title="Rotate clockwise"
-            onClick={() => void turn("rotate")}><ViewIcon name="rotate" /></button>
+            onClick={() => void changeCourt("rotate")}><ViewIcon name="rotate" /></button>
         </div>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
@@ -167,6 +189,7 @@ export function LineupCourt({ lineup, players, directory, matchRoster, roles, se
           const card = player === null ? null : cardFor(player);
           const details = card ? cardDetails(card) : "";
           return <button key={position} type="button" className="lineup-card court-position" data-vacant={player === null}
+            style={cardColor(card)}
             data-lineup-player={player ?? undefined} data-lineup-drop={`court:${index}`}
             data-drop-active={drag.preview?.destination === `court:${index}`}
             disabled={locked || (editing ? player === null && moving === undefined : player === null)}
@@ -185,6 +208,7 @@ export function LineupCourt({ lineup, players, directory, matchRoster, roles, se
             const card = cardFor(player.id);
             const details = cardDetails(card);
             return <button type="button" key={player.id} className="lineup-card"
+              style={cardColor(card)}
               data-lineup-player={player.id} data-lineup-drop={`bench:${player.id}`}
               data-drop-active={drag.preview?.destination === `bench:${player.id}`}
               aria-pressed={editing ? moving === player.id : selectedId === player.id}
@@ -195,9 +219,14 @@ export function LineupCourt({ lineup, players, directory, matchRoster, roles, se
         </div>
       </div>
       {drag.preview && <span className="lineup-card lineup-drag-preview" aria-hidden="true"
-        style={{ left: drag.preview.x, top: drag.preview.y }}>
+        style={{ ...cardColor(cardFor(drag.preview.player)), left: drag.preview.x, top: drag.preview.y }}>
         <CardFace card={cardFor(drag.preview.player)} />
       </span>}
+      {swapToast !== undefined && lineup.can_undo_swap && <div className="lineup-toast">
+        <span role="status">Players swapped</span>
+        <button type="button" disabled={locked} onFocus={() => setToastFocused(true)} onBlur={() => setToastFocused(false)}
+          aria-label="Undo lineup swap from notification" onClick={() => void changeCourt("undo_swap")}>Undo</button>
+      </div>}
     </div>
   </section>;
 }

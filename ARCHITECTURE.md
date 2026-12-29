@@ -227,3 +227,9 @@ adds optional unique role abbreviations and marks rotation snapshots.
 Both rotation directions derive the new positions from the persisted
 lineup after checking the revision. The card resolves abbreviations against
 the match position label without changing the match snapshot.
+
+[`012_lineup_swap_undo_and_role_colors.sql`](src-tauri/migrations/012_lineup_swap_undo_and_role_colors.sql)
+adds role colors and a reference from a court/bench swap to the preceding
+lineup snapshot. Undo checks the current lineup revision and the availability
+of players before restoring the positions in a new snapshot. Recorded
+actions never update the lineup revision.

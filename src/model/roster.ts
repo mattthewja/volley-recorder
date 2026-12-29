@@ -10,7 +10,7 @@ export type Match = {
   id: number; number: number; season_id: number; opponent: string; played_on: string | null; completed: boolean; track_results: boolean;
   tally_override: Score | null; calculated_tally: Score | null; outcome_override: Outcome | null; outcome: Outcome | null;
 };
-export type Role = { id: number; name: string; short_name: string | null };
+export type Role = { id: number; name: string; short_name: string | null; color: string };
 export type RosterField = "jersey" | "position" | "team_role" | "year";
 export type RosterDetails = Record<RosterField, string | null>;
 export type SeasonMembership = { player_id: number; season_id: number; details: RosterDetails };

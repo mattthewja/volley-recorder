@@ -39,12 +39,18 @@ Set notes | player notes | rotation totals / manual entry | Undo / Redo | Comple
   position remain selectable. Participation is Played, DNP, or Unknown.
 - Record shows an overhead half-court by default, with six numbered positions,
   court markings, and a bench. Court and bench share circular cards with the
-  player's name and jersey inside and a position badge attached outside the circle.
+  jersey number as the largest text, the player's name underneath, and a
+  position badge attached outside the circle. The role's color tints both
+  the card and badge; the text still identifies the position.
   Click to select for recording. **Edit lineup** supports drag-and-drop and
   select-and-place. **Alt+drag** moves a player without entering edit mode.
   The rotation arrows turn all six positions clockwise or counterclockwise,
   including vacancies. The court shows the current arrangement without
   inline usage instructions or a separate starting-lineup workflow.
+- A saved court/bench swap shows a brief **Undo** toast without moving the
+  recording controls. The court toolbar keeps a separate **Undo lineup
+  swap** action until another lineup change. Recorded actions do not use
+  or clear it.
 - Edit match availability from Recorder. Adding a player makes them
   available to the open set and new sets. Mark a removed player with prior
   set data as off roster: direct corrections remain available, but new
@@ -107,6 +113,7 @@ Roles may have a short name for compact placement. Show the full name with
 ellipsis when no short name is set and space runs out. Role names and
 nonblank short names must each be unique, ignoring case. A duplicate
 shows an informational dialog and leaves the edit form intact.
+New and existing roles offer a visual color picker.
 Future file operations use native dialogs. Restore will show what it
 replaces and ask for confirmation. Excel export is a report, not a restore
 mechanism.

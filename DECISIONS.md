@@ -306,6 +306,9 @@ cover these decisions:
   blocker), and L (Libero). Full names and nonblank short names must each
   be unique, ignoring case. A duplicate attempt is rejected and explained
   in a dialog without clearing the draft.
+- Default role colors are blue for Setter, purple for Opposite hitter,
+  orange for Outside hitter, red for Libero, and green for Middle blocker.
+  The role picker can change the color independently of the role name.
 - Use motion to show control feedback and the active workspace. Follow both
   the app's motion preference and the system's reduced-motion preference.
 - Display jersey numbers inside a jersey silhouette, including in editable
@@ -337,3 +340,7 @@ cover these decisions:
   vacancies, and keep the same player selected. The current arrangement
   reopens with the set. Moving or turning cards does not edit scores,
   player counts, participation, or manual rotation tallies.
+- The latest court/bench swap can be reversed from a toast or the court
+  toolbar. Recording and reopening the set do not clear that option.
+  Another lineup change supersedes it; lineup undo never changes the
+  player credited for a recorded action.

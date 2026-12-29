@@ -8,7 +8,7 @@ export function Jersey({ number, decorative = false }: { number: string | null; 
     aria-hidden={decorative || undefined}>
     {number && !decorative && <title>Jersey {number}</title>}
     <path d={outline} />
-    <text x="18" y="22" textLength={number && number.length > 2 ? 15 : undefined}
+    <text x="18" y="22" textLength={number && number.length > 1 ? 16 : undefined}
       lengthAdjust="spacingAndGlyphs">{number ?? "–"}</text>
   </svg>;
 }

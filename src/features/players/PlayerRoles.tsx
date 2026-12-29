@@ -44,7 +44,8 @@ export function PlayerRoles({ roles, busy, onChange, onBack, backLabel, modal }:
     {!roles.length && <p>No roles yet.</p>}
     <ul className="role-list">
       {roles.map((role) => <li key={role.id} className="section-heading">
-        <span>{role.name}{role.short_name && <small className="role-short-name">{role.short_name}</small>}</span>
+        <span><span className="role-color-swatch" style={{ backgroundColor: role.color }} aria-hidden="true" />
+          {role.name}{role.short_name && <small className="role-short-name">{role.short_name}</small>}</span>
         <div className="toolbar">
           <button type="button" disabled={busy} aria-label={`Edit role: ${role.name}`}
             onClick={() => setEditing(role)}>Edit role…</button>
@@ -59,10 +60,11 @@ export function PlayerRoles({ roles, busy, onChange, onBack, backLabel, modal }:
       onSave={async (fields) => {
         const name = String(fields.get("name") ?? "").trim();
         const short_name = String(fields.get("short_name") ?? "").trim() || null;
+        const color = String(fields.get("color") ?? "");
         if (!name) return "Enter a role name.";
         const failure = await onChange(editing === "new"
-          ? { kind: "add", name, short_name }
-          : { kind: "rename", id: editing.id, name, short_name });
+          ? { kind: "add", name, short_name, color }
+          : { kind: "rename", id: editing.id, name, short_name, color });
         if (!failure?.startsWith("Duplicate role: ")) return failure;
         const message = failure.slice("Duplicate role: ".length);
         setConflict(message);
@@ -73,6 +75,9 @@ export function PlayerRoles({ roles, busy, onChange, onBack, backLabel, modal }:
         <input name="short_name" defaultValue={editing === "new" ? "" : editing.short_name ?? ""} />
       </label>
       <small>Shown on player cards when space is limited. Leave blank to use the full role name.</small>
+      <label className="inline">Role color
+        <input type="color" name="color" defaultValue={editing === "new" ? "#64748b" : editing.color} />
+      </label>
     </ActionDialog>}
     <dialog ref={notice} role="alertdialog" aria-labelledby={noticeTitle} aria-describedby={noticeDescription}
       onClose={() => setConflict("")}>

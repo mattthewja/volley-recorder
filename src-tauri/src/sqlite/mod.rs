@@ -295,7 +295,7 @@ impl Store {
         conn.pragma_update(None, "synchronous", "FULL")?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        const MIGRATIONS: [&str; 11] = [
+        const MIGRATIONS: [&str; 12] = [
             include_str!("../../migrations/001_recorder.sql"),
             include_str!("../../migrations/002_set_workspace.sql"),
             include_str!("../../migrations/003_player_directory.sql"),
@@ -307,6 +307,7 @@ impl Store {
             include_str!("../../migrations/009_season_match_numbers.sql"),
             include_str!("../../migrations/010_set_lineups.sql"),
             include_str!("../../migrations/011_role_abbreviations_and_rotation.sql"),
+            include_str!("../../migrations/012_lineup_swap_undo_and_role_colors.sql"),
         ];
         let version = usize::try_from(version)?;
         if version > MIGRATIONS.len() {
@@ -1248,6 +1249,7 @@ mod tests {
                 id: role,
                 name: "Lead setter".into(),
                 short_name: Some("S".into()),
+                color: None,
             })
             .unwrap();
         assert_eq!(
@@ -1299,27 +1301,32 @@ mod tests {
     }
 
     #[test]
-    fn short_role_names_have_defaults_and_both_role_fields_reject_duplicates() {
+    fn roles_have_default_abbreviations_and_colors_and_reject_invalid_edits() {
         let mut store = Store::open(Path::new(":memory:")).unwrap();
         const SHORT_NAME: &str = "SELECT short_name FROM roles WHERE name = ?";
-        for (name, expected) in [
-            ("Setter", "S"),
-            ("Outside hitter", "OH"),
-            ("Opposite hitter", "OPP"),
-            ("Middle blocker", "MB"),
-            ("Libero", "L"),
+        for (name, short_name, color) in [
+            ("Setter", "S", "#2563eb"),
+            ("Outside hitter", "OH", "#ea580c"),
+            ("Opposite hitter", "OPP", "#7c3aed"),
+            ("Middle blocker", "MB", "#16a34a"),
+            ("Libero", "L", "#dc2626"),
         ] {
-            let short: String = store
+            let stored: (String, String) = store
                 .0
-                .query_row(SHORT_NAME, [name], |row| row.get(0))
+                .query_row(
+                    "SELECT short_name, color FROM roles WHERE name = ?",
+                    [name],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
                 .unwrap();
-            assert_eq!(short, expected);
+            assert_eq!(stored, (short_name.into(), color.into()));
         }
 
         let error = store
             .change_role(RoleChange::Add {
                 name: " setter ".into(),
                 short_name: Some(" oh ".into()),
+                color: None,
             })
             .unwrap_err()
             .to_string();
@@ -1329,6 +1336,7 @@ mod tests {
             .change_role(RoleChange::Add {
                 name: "Defensive utility".into(),
                 short_name: Some(" DU ".into()),
+                color: Some("#12Ab9F".into()),
             })
             .unwrap();
         let id = store
@@ -1344,6 +1352,7 @@ mod tests {
                 id,
                 name: "Utility defender".into(),
                 short_name: Some("mb".into()),
+                color: None,
             })
             .is_err());
         let short: String = store
@@ -1351,11 +1360,20 @@ mod tests {
             .query_row(SHORT_NAME, ["Defensive utility"], |row| row.get(0))
             .unwrap();
         assert_eq!(short, "DU");
+        assert!(store
+            .change_role(RoleChange::Rename {
+                id,
+                name: "Utility defender".into(),
+                short_name: None,
+                color: Some("red".into()),
+            })
+            .is_err());
         store
             .change_role(RoleChange::Rename {
                 id,
                 name: "Utility defender".into(),
                 short_name: Some("   ".into()),
+                color: None,
             })
             .unwrap();
         let short: Option<String> = store
@@ -1363,6 +1381,13 @@ mod tests {
             .query_row(SHORT_NAME, ["Utility defender"], |row| row.get(0))
             .unwrap();
         assert!(short.is_none());
+        let color: String = store
+            .0
+            .query_row("SELECT color FROM roles WHERE id = ?", [id], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(color, "#12ab9f");
     }
 
     #[test]
@@ -1684,6 +1709,105 @@ mod tests {
             .unwrap();
         assert_eq!(opened.lineup.current, positions);
         assert_eq!(opened.recording.players[0].stats.count("ace"), 1);
+    }
+
+    #[test]
+    fn lineup_swap_undo_survives_recording_and_restart_without_revising_the_record() {
+        use super::lineups::LineupEdit;
+
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("swap.sqlite3");
+        let mut store = Store::open(&path).unwrap();
+        let (set_id, outgoing) = sample_set(&mut store);
+        let match_id = find_set(&store.0, set_id).unwrap().match_id;
+        let season_id = store.overview().unwrap().seasons[0].id;
+        let incoming = store
+            .setup(Setup::Player {
+                season_id: Some(season_id),
+                profile: first_name_only("Substitute"),
+            })
+            .unwrap();
+        let mut members = match_roster(&store.0, match_id).unwrap();
+        members.push(MatchRosterMember {
+            player_id: incoming,
+            jersey: None,
+            position: None,
+            available: true,
+        });
+        store
+            .change_match_roster(MatchRosterChange {
+                match_id,
+                set_id: Some(set_id),
+                before: match_roster(&store.0, match_id).unwrap(),
+                members,
+            })
+            .unwrap();
+        let original = [Some(outgoing), None, None, None, None, None];
+        let replacement = [Some(incoming), None, None, None, None, None];
+        let placed = store
+            .change_lineup(LineupChange {
+                set_id,
+                revision: 0,
+                edit: LineupEdit::Current {
+                    positions: original,
+                },
+            })
+            .unwrap();
+        assert!(!placed.can_undo_swap);
+        let swapped = store
+            .change_lineup(LineupChange {
+                set_id,
+                revision: placed.revision,
+                edit: LineupEdit::Current {
+                    positions: replacement,
+                },
+            })
+            .unwrap();
+        assert!(swapped.can_undo_swap);
+        action(&mut store, set_id, incoming, "ace");
+        store
+            .change_set(SetChange::Result {
+                set_id,
+                score: Some([25, 18]),
+                outcome: None,
+            })
+            .unwrap();
+        let recorded = serde_json::to_value(store.review_match(match_id).unwrap()).unwrap();
+
+        drop(store);
+        let mut store = Store::open(&path).unwrap();
+        let resumed = store
+            .open_recording(match_id, Some(set_id))
+            .unwrap()
+            .unwrap();
+        assert!(resumed.lineup.can_undo_swap);
+        let reversed = store
+            .change_lineup(LineupChange {
+                set_id,
+                revision: resumed.lineup.revision,
+                edit: LineupEdit::UndoSwap,
+            })
+            .unwrap();
+        assert_eq!(reversed.current, original);
+        assert!(!reversed.can_undo_swap);
+        assert_eq!(
+            serde_json::to_value(store.review_match(match_id).unwrap()).unwrap(),
+            recorded
+        );
+        assert!(store
+            .change_lineup(LineupChange {
+                set_id,
+                revision: reversed.revision,
+                edit: LineupEdit::UndoSwap,
+            })
+            .is_err());
+
+        store
+            .remove_record(RecordRemoval::Match {
+                match_id,
+                expected_name: "Sample opponent".into(),
+            })
+            .unwrap();
     }
 
     #[test]
@@ -2320,12 +2444,12 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("volley.sqlite3");
         let future = Connection::open(&path).unwrap();
-        future.pragma_update(None, "user_version", 12).unwrap();
+        future.pragma_update(None, "user_version", 13).unwrap();
         assert!(Store::open(&path).is_err());
         let version: i64 = future
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 12);
+        assert_eq!(version, 13);
     }
 
     #[test]

@@ -45,6 +45,7 @@ pub struct Role {
     id: i64,
     name: String,
     short_name: Option<String>,
+    color: String,
 }
 
 #[derive(Deserialize)]
@@ -53,11 +54,13 @@ pub enum RoleChange {
     Add {
         name: String,
         short_name: Option<String>,
+        color: Option<String>,
     },
     Rename {
         id: i64,
         name: String,
         short_name: Option<String>,
+        color: Option<String>,
     },
     Delete {
         id: i64,
@@ -76,12 +79,13 @@ pub fn read(conn: &Connection) -> Result<Preferences> {
 
 pub fn roles(conn: &Connection) -> Result<Vec<Role>> {
     Ok(conn
-        .prepare("SELECT id, name, short_name FROM roles ORDER BY name COLLATE NOCASE")?
+        .prepare("SELECT id, name, short_name, color FROM roles ORDER BY name COLLATE NOCASE")?
         .query_map([], |row| {
             Ok(Role {
                 id: row.get(0)?,
                 name: row.get(1)?,
                 short_name: row.get(2)?,
+                color: row.get(3)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?)
@@ -93,6 +97,17 @@ fn role_name(name: &str) -> Result<&str> {
         return Err("Enter a role name.".into());
     }
     Ok(name)
+}
+
+fn role_color(color: Option<&str>) -> Result<Option<String>> {
+    let Some(color) = color else { return Ok(None) };
+    if !color
+        .strip_prefix('#')
+        .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+    {
+        return Err("Choose a valid role color.".into());
+    }
+    Ok(Some(color.to_ascii_lowercase()))
 }
 
 fn validate_role_choices(
@@ -139,19 +154,25 @@ impl Store {
             .0
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         match change {
-            RoleChange::Add { name, short_name } => {
+            RoleChange::Add {
+                name,
+                short_name,
+                color,
+            } => {
                 let name = role_name(&name)?;
                 let short_name = clean_optional(&short_name);
                 validate_role_choices(&tx, None, name, short_name)?;
+                let color = role_color(color.as_deref())?;
                 tx.execute(
-                    "INSERT INTO roles(name, short_name) VALUES (?, ?)",
-                    params![name, short_name],
+                    "INSERT INTO roles(name, short_name, color) VALUES (?, ?, COALESCE(?, '#64748b'))",
+                    params![name, short_name, color],
                 )?;
             }
             RoleChange::Rename {
                 id,
                 name,
                 short_name,
+                color,
             } => {
                 let name = role_name(&name)?;
                 let short_name = clean_optional(&short_name);
@@ -162,9 +183,10 @@ impl Store {
                     .optional()?
                     .ok_or("This role is no longer available.")?;
                 validate_role_choices(&tx, Some(id), name, short_name)?;
+                let color = role_color(color.as_deref())?;
                 tx.execute(
-                    "UPDATE roles SET name = ?, short_name = ? WHERE id = ?",
-                    params![name, short_name, id],
+                    "UPDATE roles SET name = ?, short_name = ?, color = COALESCE(?, color) WHERE id = ?",
+                    params![name, short_name, color, id],
                 )?;
                 if name != previous {
                     tx.execute("UPDATE players SET preferred_position = ? WHERE preferred_position = ? COLLATE NOCASE", params![name, previous])?;

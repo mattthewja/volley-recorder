@@ -58,7 +58,7 @@ with that identifier share the same data. Keep synthetic trial data separate
 from real records by passing `--config` with a JSON config file containing
 `{"identifier":"app.volleyrecorder.trial"}` to the Tauri CLI.
 
-The current source build uses schema v11 and upgrades dated databases in place.
+The current source build uses schema v12 and upgrades dated databases in place.
 Older counts do not get synthetic history. Existing player names are kept
 intact in the first-name field for later editing. Earlier test databases
 containing undated seasons remain untouched and show a reset message on open.
@@ -122,11 +122,15 @@ Record findings in the [end-user validation checklist](END_USER_VALIDATION.md).
 4. Use the two rotation arrows to turn the court clockwise or
    counterclockwise, including the vacant positions. The bench and the
    selected player stay the same.
+5. After a court/bench swap, use **Undo** in the toast or **Undo lineup
+   swap** on the court toolbar. Recording another action does not remove
+   this option. Making another lineup change does.
 
-Court and bench cards show the player's name, jersey, and position. Set
-optional position abbreviations in **Players → Manage roles**. Without an
-abbreviation, the card uses the full name and shortens it visually if it
-doesn't fit.
+Court and bench cards emphasize the jersey number and keep the player's
+name and position visible. Set role colors and optional abbreviations in
+**Players → Manage roles**. The role color tints both the card and its
+position badge. Without an abbreviation, the card uses the full position
+name and shortens it visually if it doesn't fit.
 
 ### Try set management
 
