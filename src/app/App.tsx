@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { desktop } from "../desktop/client";
 import type { DirectoryChange, Overview, RecordRemoval, RoleChange } from "../desktop/contracts";
 import { MatchesPage } from "../features/matches/MatchesPage";
@@ -12,6 +12,7 @@ import type { ReportSelection } from "../features/players/reportSelection";
 import { historyForSet, type History } from "../features/recording/recording";
 import { Settings } from "../features/settings/Settings";
 import type { SetRecording } from "../model/recording";
+import type { Preferences } from "../model/preferences";
 import { useTask } from "./useTask";
 import { ActionDialog } from "../ui/ActionDialog";
 import { CourtMark, ViewIcon } from "../ui/VisualIdentity";
@@ -31,6 +32,7 @@ export function App() {
   const [rolesFrom, setRolesFrom] = useState<"players" | "settings">("players");
   const [rolesDialog, setRolesDialog] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
+  const [preferencesDraft, setPreferencesDraft] = useState<Preferences>();
   const [pendingScreen, setPendingScreen] = useState<WorkspacePage>();
   const [detail, setDetail] = useState<DetailPage>();
   const { busy, error, setError, run } = useTask();
@@ -42,6 +44,7 @@ export function App() {
       setPendingScreen(page);
       return;
     }
+    if (page !== "settings") setPreferencesDraft(undefined);
     setScreen(page);
     setError("");
   }
@@ -59,21 +62,24 @@ export function App() {
   }
 
   useEffect(() => { void run(async () => { await load(); }); }, []);
-  const preferences = data?.preferences;
-  useEffect(() => {
+  const preferences = preferencesDraft ?? data?.preferences;
+  useLayoutEffect(() => {
     if (!preferences) return;
     const root = document.documentElement;
     root.dataset.theme = preferences.theme;
     root.dataset.interfaceSize = preferences.interface_size;
     root.dataset.animations = String(preferences.animations);
-    if (!preferences.sounds) return;
+  }, [preferences]);
+  const sounds = preferences?.sounds;
+  useEffect(() => {
+    if (!sounds) return;
     window.addEventListener("pointerdown", prepareFeedback);
     window.addEventListener("keydown", prepareFeedback);
     return () => {
       window.removeEventListener("pointerdown", prepareFeedback);
       window.removeEventListener("keydown", prepareFeedback);
     };
-  }, [preferences]);
+  }, [sounds]);
 
   async function openMatch(matchId: number, setId?: number) {
     const initial = await desktop.openRecording(matchId, setId);
@@ -196,21 +202,23 @@ export function App() {
     <div hidden={detail !== undefined}>
       <header className="app-header">
         <div className="app-brand"><CourtMark /><h1>Volley Recorder</h1></div>
-        <nav className="app-nav" aria-label="Workspace pages">
+        <nav className="app-nav" aria-label="Workspace pages" data-active={activePage}>
           {([["matches", "Matches"], ["players", "Players"]] as const).map(([id, label]) =>
             <button key={id} aria-pressed={activePage === id} disabled={busy}
-              onClick={() => navigate(id)}>{label}</button>)}
+              onClick={() => navigate(id)}><ViewIcon name={id} />{label}</button>)}
           <button className="settings-entry" aria-label="Settings" title="Settings" aria-pressed={activePage === "settings"}
             disabled={busy} onClick={() => navigate("settings")}><ViewIcon name="settings" /></button>
         </nav>
       </header>
       {activePage === "settings" && <div hidden={screen !== "settings"}><Settings data={data} busy={busy}
+        draft={preferencesDraft ?? data.preferences} onPreview={setPreferencesDraft}
         onRoles={() => openRoles("settings")} onDirtyChange={setSettingsDirty}
         onPreferences={async (next) => {
           let saved = false;
           await run(async () => {
             await desktop.savePreferences(next);
             setData((current) => current && { ...current, preferences: next });
+            setPreferencesDraft(undefined);
             saved = true;
           });
           return saved;
@@ -246,6 +254,7 @@ export function App() {
     {pendingScreen && <ActionDialog title="Discard Settings changes?" submitLabel="Discard changes"
       onClose={() => setPendingScreen(undefined)} onSave={async () => {
         setSettingsDirty(false);
+        setPreferencesDraft(undefined);
         setScreen(pendingScreen);
         setError("");
         return null;

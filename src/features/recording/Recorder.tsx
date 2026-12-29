@@ -5,6 +5,7 @@ import type { Recording, Shortcuts } from "../../model/recording";
 import type { CorrectionSource, History } from "./recording";
 import { actions, maxCount, statGroups, type Counter, type Participation } from "../../statistics/stats";
 import { playFeedback } from "../../ui/feedback";
+import { Jersey } from "../../ui/Jersey";
 
 type Props = {
   setId: number;
@@ -44,7 +45,7 @@ export function Recorder({ setId, view, initial, shortcuts, sounds, history, nav
   const selected = recording.players.find((player) => player.id === selectedId);
   const visibleActions = category === "All" ? actions : statGroups.find((group) => group.name === category)!.actions;
   const labels = new Map(recording.players.map((player) => {
-    const name = [player.name, player.jersey && `#${player.jersey}`, player.position].filter(Boolean).join(" · ");
+    const name = [player.name, player.position].filter(Boolean).join(" · ");
     const duplicate = recording.players.some((other) => other.id !== player.id && other.name === player.name);
     return [player.id, duplicate ? `${name} · Player ${player.id}` : name];
   }));
@@ -228,7 +229,7 @@ export function Recorder({ setId, view, initial, shortcuts, sounds, history, nav
           <div className="player-list">
             {recording.players.map((player, index) => (
               <button key={player.id} aria-pressed={player.id === selectedId}
-                aria-label={`${labels.get(player.id)}${!player.available ? " · Off roster" : ""}`}
+                 aria-label={[labels.get(player.id), player.jersey && `Jersey ${player.jersey}`, !player.available && "Off roster"].filter(Boolean).join(" · ")}
                 onClick={() => setSelectedId(player.id)}
                 onKeyDown={(event) => {
                   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
@@ -240,7 +241,7 @@ export function Recorder({ setId, view, initial, shortcuts, sounds, history, nav
                   button.focus();
                   setSelectedId(recording.players[next].id);
                  }}>
-                <span className="jersey-chip" aria-hidden="true">{player.jersey ?? "–"}</span>
+                 <Jersey number={player.jersey} decorative />
                 <span className="player-picker-name">{player.name}
                   {(player.position || !player.available) && <small>
                     {[player.position, !player.available && "Off roster"].filter(Boolean).join(" · ")}
@@ -265,7 +266,9 @@ export function Recorder({ setId, view, initial, shortcuts, sounds, history, nav
         <section className="entry-panel" aria-labelledby="actions">
           <header className="entry-focus">
             <span className="eyebrow">{selected ? (selected.available ? "Recording for" : "Correcting records for") : "Record"}</span>
-            <h2 id="actions">{selected ? selectedLabel : "Select a player to record"}</h2>
+             <h2 id="actions">{selected ? <span className="player-jersey-label">
+               {selected.jersey && <Jersey number={selected.jersey} />}{selectedLabel}
+             </span> : "Select a player to record"}</h2>
           </header>
           <div className="action-groups">
             {statGroups.map(({ name, actions }) => (
@@ -304,11 +307,13 @@ export function Recorder({ setId, view, initial, shortcuts, sounds, history, nav
             <tbody>
               {recording.players.map((player) => (
                 <tr key={player.id}>
-                  <th scope="row">{labels.get(player.id)}</th>
+                   <th scope="row"><span className="player-jersey-label">
+                     {player.jersey && <Jersey number={player.jersey} />}{labels.get(player.id)}
+                   </span></th>
                   {visibleActions.map(([id, label]) => {
                     const value = player.stats.counts[id] ?? 0;
                     return <td key={id}><input key={value} className="count" inputMode="numeric"
-                      aria-label={`${labels.get(player.id)}: ${label}`} defaultValue={value}
+                       aria-label={`${labels.get(player.id)}${player.jersey ? ` · Jersey ${player.jersey}` : ""}: ${label}`} defaultValue={value}
                       onKeyDown={(event) => {
                         if (event.key === "Escape") event.currentTarget.value = String(value);
                         if (event.key === "Escape" || event.key === "Enter") event.currentTarget.blur();

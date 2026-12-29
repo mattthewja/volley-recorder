@@ -99,7 +99,9 @@ player, or Up/Down while focused on a player button. Raw count edits save on
 Enter or when leaving the cell; Esc cancels. Redo is `Ctrl/Cmd+Shift+Z` or
 `Ctrl/Cmd+Y`. Open the **Settings** gear, then choose **Graphics & audio**
 for theme, interface size, transitions, and feedback sounds, or **Shortcuts**
-for action keys. Manage positions and team roles from **Players → Manage roles**.
+for action keys. Graphics & audio changes preview immediately; save to keep
+them, or leave and confirm discarding to restore the saved settings.
+Manage positions and team roles from **Players → Manage roles**.
 The role editor is also available from Settings and player forms.
 
 For a real-set trial, record what you can observe and note where selecting

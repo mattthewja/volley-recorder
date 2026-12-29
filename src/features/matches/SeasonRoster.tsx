@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Player, Season, SeasonMembership } from "../../model/roster";
+import { Jersey } from "../../ui/Jersey";
 import { ReportControls } from "../players/ReportControls";
 import {
   formatReportValue, participationSummary, reportCategories, reportValue, type ReportMetric, type summarizePlayerReport,
@@ -53,7 +54,9 @@ export function SeasonRoster({ season, seasons, memberships, players, busy, onOp
         </tr></thead>
         <tbody>{roster.map((row) => <tr key={row.player.id}>
           <th scope="row"><PlayerLink row={row} busy={busy} onOpen={onOpen} /></th>
-          {rosterFields.map(([id]) => <td key={id}>{row.details[id] ?? "—"}</td>)}
+          {rosterFields.map(([id]) => <td key={id}>
+            {id === "jersey" && row.details.jersey ? <Jersey number={row.details.jersey} /> : row.details[id] ?? "—"}
+          </td>)}
           <td><button disabled={busy} aria-label={`Edit details for ${row.label}`}
             onClick={() => onEdit(row.player.id)}>Edit details</button></td>
         </tr>)}</tbody>
@@ -117,10 +120,13 @@ function RosterStatistics({ roster, report, metrics, mode, busy, onOpen }: {
     <table aria-label="Roster statistics">
       <thead><tr>{sortHeader("player", "Player")}{columns.map(({ id, label }) => sortHeader(id, label))}</tr></thead>
       <tbody>{rows.map((row) => <tr key={row.player.id}>
-        <th scope="row"><PlayerLink row={row} busy={busy} onOpen={onOpen} />
-          {(row.details.jersey || row.details.position) && <small className="table-player-position">
-            {[row.details.jersey && `#${row.details.jersey}`, row.details.position].filter(Boolean).join(" · ")}
-          </small>}
+        <th scope="row">
+          <span className="player-jersey-label">
+            {row.details.jersey && <Jersey number={row.details.jersey} />}
+            <span><PlayerLink row={row} busy={busy} onOpen={onOpen} />
+              {row.details.position && <small className="table-player-position">{row.details.position}</small>}
+            </span>
+          </span>
         </th>
         <td className="numeric-cell">{row.participation.matchesPlayed} of {row.participation.matchesTotal}</td>
         <td className="numeric-cell">{row.participation.setsPlayed} of {row.participation.setsTotal}</td>

@@ -5,6 +5,7 @@ import type { Player, RosterDetails, RosterField, Season } from "../../model/ros
 import { defaultSourceId, eligibleSources, rosterFields } from "./rosterCopy";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
+import { Jersey } from "../../ui/Jersey";
 import { PlayerProfileFields, readPlayerProfile } from "./PlayerDetails";
 
 type PlayerContext = {
@@ -132,7 +133,8 @@ function CopyDetails({ player, target, current, sources, busy, onChange, onClose
                 setFields((previous) => checked ? [...previous, id] : previous.filter((field) => field !== id));
               }} />{label}
           </label></th>
-          <td>{current?.[id] ?? "—"}</td><td>{source.details[id] ?? "No value"}</td>
+          <td>{id === "jersey" && current?.jersey ? <Jersey number={current.jersey} /> : current?.[id] ?? "—"}</td>
+          <td>{id === "jersey" && source.details.jersey ? <Jersey number={source.details.jersey} /> : source.details[id] ?? "No value"}</td>
         </tr>)}</tbody>
       </table>
     </>}

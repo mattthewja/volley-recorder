@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings now opens from a gear and separates Graphics & audio from
   Shortcuts. Player roles can be managed from Players, Settings, or an
   unfinished player form.
+- Graphics & audio changes preview immediately. Workspace navigation and
+  buttons use motion feedback when enabled, and jersey numbers appear in
+  jersey-shaped badges and fields.
 - Single-player charts now show directional performance colors and peer
   reference bands. Match numbers are season-local, and player reports show
   matches and sets played out of the selected totals.

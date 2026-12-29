@@ -293,13 +293,18 @@ cover these decisions:
 
 ### Settings navigation and role management
 
-- The Settings gear opens **Graphics & audio** by default. Switching between
-  sections preserves unsaved preferences and shortcuts; leaving Settings
-  asks before discarding them.
+- The Settings gear opens **Graphics & audio** by default. Its preferences
+  preview immediately and persist only on Save. Switching sections preserves
+  drafts, and leaving Settings without saving asks before restoring the
+  previously saved preferences.
 - **Players → Manage roles** is the primary entry. Settings links to the
   same editor, and player creation and editing can open it without dropping
   their drafts. A renamed selected role follows its new label; a removed
   choice keeps its last selected label.
+- Use motion to show control feedback and the active workspace. Follow both
+  the app's motion preference and the system's reduced-motion preference.
+- Display jersey numbers inside a jersey silhouette, including in editable
+  jersey fields. Use graphics alongside readable names and labels.
 
 ### Visual lineups (approved for development)
 

@@ -348,6 +348,9 @@ into the player summary. No schema change was needed.
       A WebView2 run covered keyboard entry, draft retention, discard
       confirmation, shortcut save/reset, preference persistence, and
       role rename/removal without losing player or season-roster drafts.
+      The visual follow-up also verified immediate previews and rollback,
+      a saved theme after restart, sliding navigation and press feedback,
+      reduced-motion behavior, and jersey badges and editing with leading zeros.
 - [ ] [Optional lineup data](https://github.com/mattthewja/volley-recorder/issues/5)
       and [visual half-court recording](https://github.com/mattthewja/volley-recorder/issues/13).
 - [ ] [Explicit rotation and position changes](https://github.com/mattthewja/volley-recorder/issues/14)

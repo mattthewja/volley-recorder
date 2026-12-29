@@ -1,10 +1,10 @@
 let context: AudioContext | undefined;
 let nextActionAt = 0;
 
-export function prepareFeedback() {
+export async function prepareFeedback() {
   try {
     context ??= new AudioContext();
-    if (context.state === "suspended") void context.resume().catch(() => undefined);
+    if (context.state === "suspended") await context.resume();
   } catch {
     // Audio is optional; an unavailable output must not block recording.
   }

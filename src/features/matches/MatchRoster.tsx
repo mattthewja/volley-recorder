@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Overview } from "../../desktop/contracts";
 import type { MatchRosterMember, Role } from "../../model/roster";
+import { Jersey, JerseyInput } from "../../ui/Jersey";
 import { RoleSelect } from "../../ui/RoleSelect";
 
 type Candidate = { id: number; name: string; jersey: string | null; position: string | null; archived: boolean };
@@ -20,7 +21,6 @@ function candidateLabel(player: Candidate, players: Candidate[]) {
   const needsId = players.some(({ id, name }) => id !== player.id && name === player.name);
   return [
     player.name,
-    player.jersey && `#${player.jersey}`,
     player.position,
     needsId && `Player ${player.id}`,
     player.archived && "Archived",
@@ -48,7 +48,8 @@ export function MatchSetupRoster({ players }: { players: Candidate[] }) {
                 return next;
               });
             }} />
-          {candidateLabel(player, players)}
+          {player.jersey && <Jersey number={player.jersey} />}
+          <span>{candidateLabel(player, players)}</span>
         </label>)}
       </div>
       <p role="status">{players.filter(({ id }) => !excluded.has(id)).length} selected</p>
@@ -128,7 +129,7 @@ function RosterDialog({ players, members, roles, setNumber, busy, onSave, onClos
               <td><input type="checkbox" checked={member.available} disabled={busy || (player.archived && !prior?.available)}
                 aria-label={`Available: ${label}`}
                 onChange={(event) => update(member.player_id, { available: event.target.checked })} /></td>
-              <td><input value={member.jersey ?? ""} disabled={busy || !canEdit} aria-label={`Match jersey: ${label}`}
+              <td><JerseyInput value={member.jersey ?? ""} disabled={busy || !canEdit} aria-label={`Match jersey: ${label}`}
                 onChange={(event) => update(member.player_id, { jersey: event.target.value || null })} /></td>
               <td><RoleSelect roles={roles} current={member.position} disabled={busy || !canEdit} label={`Match position: ${label}`}
                 onChange={(position) => update(member.player_id, { position })} /></td>

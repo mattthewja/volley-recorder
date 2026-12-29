@@ -2,6 +2,7 @@ import type { FormEvent } from "react";
 import type { DirectoryChange } from "../../desktop/contracts";
 import type { Player, PlayerProfile, Role, RosterDetails, Season, SeasonMembership } from "../../model/roster";
 import { RoleSelect } from "../../ui/RoleSelect";
+import { Jersey, JerseyInput } from "../../ui/Jersey";
 import { rosterFields } from "./rosterCopy";
 
 type Details = { player: Player; season?: Season; membership?: SeasonMembership };
@@ -64,7 +65,9 @@ export function PlayerSummary({ player, players, season, membership, busy, onEdi
     {season && <section>
       <h3>{season.name}</h3>
       {membership ? <dl className="detail-grid">{rosterFields.map(([id, label]) =>
-        <div key={id}><dt>{label}</dt><dd>{membership.details[id] ?? "—"}</dd></div>,
+        <div key={id}><dt>{label}</dt><dd>
+          {id === "jersey" && membership.details.jersey ? <Jersey number={membership.details.jersey} /> : membership.details[id] ?? "—"}
+        </dd></div>,
       )}</dl> : <p>Not on this season roster</p>}
     </section>}
   </section>;
@@ -103,7 +106,8 @@ export function PlayerEditor({ player, season, membership, roles, busy, onSave, 
         <legend>Season details · {season.name}</legend>
         {rosterFields.map(([id, label]) => <label key={id}>{label}
           {id === "position" || id === "team_role" ? <RoleSelect name={id} roles={roles} current={membership.details[id]} /> :
-            <input name={id} defaultValue={membership.details[id] ?? ""} />}
+            id === "jersey" ? <JerseyInput name={id} defaultValue={membership.details[id] ?? ""} /> :
+              <input name={id} defaultValue={membership.details[id] ?? ""} />}
         </label>)}
         <div><button type="button" onClick={onManageRoles}>Manage roles…</button></div>
       </fieldset>}

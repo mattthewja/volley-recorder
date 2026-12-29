@@ -2,17 +2,19 @@ import { useEffect, useState } from "react";
 import type { Overview } from "../../desktop/contracts";
 import type { Preferences } from "../../model/preferences";
 import type { Shortcuts } from "../../model/recording";
+import { playFeedback, prepareFeedback } from "../../ui/feedback";
 import { ShortcutSettings } from "./ShortcutSettings";
 
-export function Settings({ data, busy, onPreferences, onShortcuts, onRoles, onDirtyChange }: {
+export function Settings({ data, busy, draft, onPreview, onPreferences, onShortcuts, onRoles, onDirtyChange }: {
   data: Overview;
   busy: boolean;
+  draft: Preferences;
+  onPreview: (draft: Preferences) => void;
   onPreferences: (preferences: Preferences) => Promise<boolean>;
   onShortcuts: (shortcuts: Shortcuts) => Promise<boolean>;
   onRoles: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
-  const [draft, setDraft] = useState(data.preferences);
   const [saved, setSaved] = useState(false);
   const [section, setSection] = useState<"graphics" | "shortcuts">("graphics");
   const [shortcutsDirty, setShortcutsDirty] = useState(false);
@@ -23,7 +25,7 @@ export function Settings({ data, busy, onPreferences, onShortcuts, onRoles, onDi
 
   function update(change: Partial<Preferences>) {
     setSaved(false);
-    setDraft((current) => ({ ...current, ...change }));
+    onPreview({ ...draft, ...change });
   }
 
   return <section className="settings" aria-labelledby="settings-heading">
@@ -67,10 +69,14 @@ export function Settings({ data, busy, onPreferences, onShortcuts, onRoles, onDi
             <label className="inline"><input type="checkbox" checked={draft.animations} disabled={busy}
               onChange={(event) => update({ animations: event.target.checked })} />Animate view changes</label>
             <label className="inline"><input type="checkbox" checked={draft.sounds} disabled={busy}
-              onChange={(event) => update({ sounds: event.target.checked })} />Play feedback sounds</label>
+              onChange={(event) => {
+                const sounds = event.target.checked;
+                update({ sounds });
+                if (sounds) void prepareFeedback().then(() => playFeedback("saved"));
+              }} />Play feedback sounds</label>
             <div className="toolbar">
               <button className="primary" disabled={busy || !preferencesDirty}>Save preferences</button>
-              {preferencesDirty && <span>Unsaved changes</span>}
+              {preferencesDirty && <span>Previewing unsaved changes</span>}
               {saved && <span role="status">Preferences saved</span>}
             </div>
           </form>
