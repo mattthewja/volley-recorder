@@ -7,9 +7,12 @@ app. Start with the [requirements](REQUIREMENTS.md) and
 
 ## First operator trial
 
-On Windows x64, extract the trial build to a local folder and launch the
-executable. It needs the WebView2 Runtime but does not need Node.js, Rust, or
-a running development server. macOS testing is still pending.
+On Windows x64, open the [GitHub prerelease](https://github.com/mattthewja/volley-recorder/releases/tag/v0.1.0-preview.1),
+download `Volley-Recorder-Setup-x64.exe`, and run it. GitHub access to this
+repository is required. The installer is unsigned and may trigger SmartScreen.
+The app needs the WebView2 Runtime but does not need development tools.
+The installer starts with an empty trial database under
+`%APPDATA%\app.volleyrecorder.trial`. macOS testing is still pending.
 
 Start with **Spring 2027** if you have the demo build. It has a 10-player
 roster and three completed matches against SLU B Team, WashU Club Volleyball,
@@ -46,8 +49,7 @@ npm run tauri build -- --debug --no-bundle
 
 The last command builds a prototype executable with the frontend embedded.
 Launch it from `src-tauri/target/debug/` without Vite or Node running. Run
-`npm run tauri build -- --no-bundle` for a release-profile executable. Installer
-creation, code signing, and distribution are outside these milestones.
+`npm run tauri build -- --no-bundle` for a release-profile executable.
 
 SQLite is bundled with the app. The database is `volley.sqlite3` in the Tauri
 app-data directory for `app.volleyrecorder.desktop` (`%APPDATA%` on Windows,

@@ -293,15 +293,17 @@ backup/restore in their existing milestones.
       preview for review with the Spring 2027 demo. It covers the match
       workspace, setup, reports, dialogs, and settings.
 - [ ] Review and approve the visual preview.
-- [x] Add an operator quick start alongside developer setup, build, and
-      test instructions.
+- [x] Add an operator quick start and a [Windows installer download](README.md#first-operator-trial)
+      alongside developer setup, build, and test instructions.
 - [ ] Package a reproducible Spring 2027 demo in an isolated database.
-- [ ] Verify a clean checkout, then launch the Windows trial build without
-      development tools. Check setup, recording, correction, review, and
-      restart on the build being shared. Verify macOS before sending a
-      macOS build.
-- [ ] Publish a labeled GitHub prerelease with platform requirements and
-      known limitations.
+- [x] Build the Windows x64 installer from a clean checkout of `main` and
+      smoke-test a fresh installation with an empty trial database on the
+      Windows build host. Verified setup, recording, undo, review, and
+      persisted results after restart.
+- [ ] Verify installation on a separate clean Windows machine. Verify macOS
+      before sharing a macOS build.
+- [x] Publish a [GitHub prerelease](https://github.com/mattthewja/volley-recorder/releases/tag/v0.1.0-preview.1)
+      with a Windows x64 installer, checksum, platform requirements, and limitations.
 - [ ] Observe one real set using the [operator checklist](END_USER_VALIDATION.md).
       Turn findings into prioritized user stories and update the decision
       register as rules are confirmed or revised.
