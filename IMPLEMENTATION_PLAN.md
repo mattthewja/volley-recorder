@@ -351,10 +351,28 @@ into the player summary. No schema change was needed.
       The visual follow-up also verified immediate previews and rollback,
       a saved theme after restart, sliding navigation and press feedback,
       reduced-motion behavior, and jersey badges and editing with leading zeros.
-- [ ] [Optional lineup data](https://github.com/mattthewja/volley-recorder/issues/5)
+- [x] [Optional lineup data](https://github.com/mattthewja/volley-recorder/issues/5)
       and [visual half-court recording](https://github.com/mattthewja/volley-recorder/issues/13).
-- [ ] [Explicit rotation and position changes](https://github.com/mattthewja/volley-recorder/issues/14)
+      Verified 25 Rust tests, 19 TypeScript tests, and a Windows v9-to-v10
+      preview smoke run covering empty court, keyboard placement, recording
+      from bench and court, replacements, separate starting snapshots,
+      copying a lineup, roster changes, and restart.
+- [x] [Explicit rotation and position changes](https://github.com/mattthewja/volley-recorder/issues/14)
       and [court/bench replacements](https://github.com/mattthewja/volley-recorder/issues/15).
+      Verified 27 Rust tests, 19 TypeScript tests, and an isolated Windows
+      v10-to-v11 smoke run covering drag, Alt+drag, clockwise rotation,
+      shared cards, role label fallback, duplicate dialogs, and restart.
+- [x] Simplify the court to visual tracking and player selection. Remove
+      inline guides and starting-lineup controls, position the role badge
+      outside the circle, and add one-step counter-rotation. Verified in
+      WebView2 with keyboard rotation, drag and Alt+drag, and unchanged
+      scores, stats, and player selection after turning both ways.
+- [x] [Undo a court/bench swap](https://github.com/mattthewja/volley-recorder/issues/18)
+      independently of recording Undo. Add a brief toast and persistent
+      toolbar action, larger jersey numbers, and editable role colors.
+      Verified 28 Rust tests, 19 TypeScript tests, and a Windows v11-to-v12
+      smoke run covering toast and toolbar undo, a recorded rally between
+      swap and undo, visual hierarchy, and default and custom role colors.
 
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.

@@ -1,7 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 
-use super::{Result, Store};
+use super::{clean_optional, Result, Store};
 
 #[derive(Default, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -44,14 +44,27 @@ impl Default for Preferences {
 pub struct Role {
     id: i64,
     name: String,
+    short_name: Option<String>,
+    color: String,
 }
 
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RoleChange {
-    Add { name: String },
-    Rename { id: i64, name: String },
-    Delete { id: i64 },
+    Add {
+        name: String,
+        short_name: Option<String>,
+        color: Option<String>,
+    },
+    Rename {
+        id: i64,
+        name: String,
+        short_name: Option<String>,
+        color: Option<String>,
+    },
+    Delete {
+        id: i64,
+    },
 }
 
 pub fn read(conn: &Connection) -> Result<Preferences> {
@@ -66,11 +79,13 @@ pub fn read(conn: &Connection) -> Result<Preferences> {
 
 pub fn roles(conn: &Connection) -> Result<Vec<Role>> {
     Ok(conn
-        .prepare("SELECT id, name FROM roles ORDER BY name COLLATE NOCASE")?
+        .prepare("SELECT id, name, short_name, color FROM roles ORDER BY name COLLATE NOCASE")?
         .query_map([], |row| {
             Ok(Role {
                 id: row.get(0)?,
                 name: row.get(1)?,
+                short_name: row.get(2)?,
+                color: row.get(3)?,
             })
         })?
         .collect::<rusqlite::Result<_>>()?)
@@ -82,6 +97,47 @@ fn role_name(name: &str) -> Result<&str> {
         return Err("Enter a role name.".into());
     }
     Ok(name)
+}
+
+fn role_color(color: Option<&str>) -> Result<Option<String>> {
+    let Some(color) = color else { return Ok(None) };
+    if !color
+        .strip_prefix('#')
+        .is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+    {
+        return Err("Choose a valid role color.".into());
+    }
+    Ok(Some(color.to_ascii_lowercase()))
+}
+
+fn validate_role_choices(
+    conn: &Connection,
+    id: Option<i64>,
+    name: &str,
+    short_name: Option<&str>,
+) -> Result<()> {
+    let normalized_name = name.to_lowercase();
+    let normalized_short = short_name.map(str::to_lowercase);
+    let mut conflicts = Vec::new();
+    let catalog = roles(conn)?;
+    let mut other_roles = catalog.iter().filter(|role| Some(role.id) != id);
+    if other_roles
+        .clone()
+        .any(|role| role.name.to_lowercase() == normalized_name)
+    {
+        conflicts.push(format!("The role name “{name}” is already in use."));
+    }
+    if let Some(short_name) = short_name {
+        if other_roles
+            .any(|role| role.short_name.as_deref().map(str::to_lowercase) == normalized_short)
+        {
+            conflicts.push(format!("The short name “{short_name}” is already in use."));
+        }
+    }
+    if !conflicts.is_empty() {
+        return Err(format!("Duplicate role: {}", conflicts.join(" ")).into());
+    }
+    Ok(())
 }
 
 impl Store {
@@ -98,27 +154,51 @@ impl Store {
             .0
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         match change {
-            RoleChange::Add { name } => {
-                tx.execute("INSERT INTO roles(name) VALUES (?)", [role_name(&name)?])?;
-            }
-            RoleChange::Rename { id, name } => {
+            RoleChange::Add {
+                name,
+                short_name,
+                color,
+            } => {
                 let name = role_name(&name)?;
+                let short_name = clean_optional(&short_name);
+                validate_role_choices(&tx, None, name, short_name)?;
+                let color = role_color(color.as_deref())?;
+                tx.execute(
+                    "INSERT INTO roles(name, short_name, color) VALUES (?, ?, COALESCE(?, '#64748b'))",
+                    params![name, short_name, color],
+                )?;
+            }
+            RoleChange::Rename {
+                id,
+                name,
+                short_name,
+                color,
+            } => {
+                let name = role_name(&name)?;
+                let short_name = clean_optional(&short_name);
                 let previous: String = tx
                     .query_row("SELECT name FROM roles WHERE id = ?", [id], |row| {
                         row.get(0)
                     })
                     .optional()?
                     .ok_or("This role is no longer available.")?;
-                tx.execute("UPDATE roles SET name = ? WHERE id = ?", params![name, id])?;
-                tx.execute("UPDATE players SET preferred_position = ? WHERE preferred_position = ? COLLATE NOCASE", params![name, previous])?;
+                validate_role_choices(&tx, Some(id), name, short_name)?;
+                let color = role_color(color.as_deref())?;
                 tx.execute(
-                    "UPDATE season_roster SET position = ? WHERE position = ? COLLATE NOCASE",
-                    params![name, previous],
+                    "UPDATE roles SET name = ?, short_name = ?, color = COALESCE(?, color) WHERE id = ?",
+                    params![name, short_name, color, id],
                 )?;
-                tx.execute(
-                    "UPDATE season_roster SET team_role = ? WHERE team_role = ? COLLATE NOCASE",
-                    params![name, previous],
-                )?;
+                if name != previous {
+                    tx.execute("UPDATE players SET preferred_position = ? WHERE preferred_position = ? COLLATE NOCASE", params![name, previous])?;
+                    tx.execute(
+                        "UPDATE season_roster SET position = ? WHERE position = ? COLLATE NOCASE",
+                        params![name, previous],
+                    )?;
+                    tx.execute(
+                        "UPDATE season_roster SET team_role = ? WHERE team_role = ? COLLATE NOCASE",
+                        params![name, previous],
+                    )?;
+                }
             }
             RoleChange::Delete { id } => {
                 tx.execute("DELETE FROM roles WHERE id = ?", [id])?;

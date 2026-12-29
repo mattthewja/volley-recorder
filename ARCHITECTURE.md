@@ -212,3 +212,24 @@ keeps a per-season counter for new matches. Internal match IDs remain stable
 for links and recorded data. The player-report read includes set identities
 even where there is no player-set row, so participation totals use the
 team's complete in-scope set list.
+
+[`010_set_lineups.sql`](src-tauri/migrations/010_set_lineups.sql) adds
+per-set lineup snapshots and their occupied court positions. The court
+reads the latest arrangement, skipping starting snapshots from older
+previews. Lineup writes compare the current revision and save positions
+in one transaction. Roster changes append a vacancy when an assigned player
+becomes unavailable. Court changes do not create statistical observations;
+an available bench player without a set row is included in Record and
+gets a row when an actual statistical edit requires it.
+
+[`011_role_abbreviations_and_rotation.sql`](src-tauri/migrations/011_role_abbreviations_and_rotation.sql)
+adds optional unique role abbreviations and marks rotation snapshots.
+Both rotation directions derive the new positions from the persisted
+lineup after checking the revision. The card resolves abbreviations against
+the match position label without changing the match snapshot.
+
+[`012_lineup_swap_undo_and_role_colors.sql`](src-tauri/migrations/012_lineup_swap_undo_and_role_colors.sql)
+adds role colors and a reference from a court/bench swap to the preceding
+lineup snapshot. Undo checks the current lineup revision and the availability
+of players before restoring the positions in a new snapshot. Recorded
+actions never update the lineup revision.

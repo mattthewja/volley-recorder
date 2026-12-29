@@ -5,7 +5,9 @@ use serde::Serialize;
 
 use crate::recording::{Edit, Participation, PlayerChange, PlayerStats};
 
-use super::{find_set, history, set_summary, Result, Set, Store, SET_RESULT_COLUMNS};
+use super::{
+    find_set, history, lineups, set_summary, Result, Set, SetLineup, Store, SET_RESULT_COLUMNS,
+};
 
 #[derive(Serialize)]
 pub struct SetPlayer {
@@ -27,6 +29,13 @@ pub struct Recording {
 pub struct SetRecording {
     pub set: Set,
     pub recording: Recording,
+}
+
+#[derive(Serialize)]
+pub struct OpenSetRecording {
+    pub set: Set,
+    pub recording: Recording,
+    pub lineup: SetLineup,
 }
 
 #[derive(Serialize)]
@@ -137,18 +146,26 @@ impl Store {
         &mut self,
         match_id: i64,
         set_id: Option<i64>,
-    ) -> Result<Option<SetRecording>> {
+    ) -> Result<Option<OpenSetRecording>> {
         self.select_set(match_id, set_id)?
             .map(|set| {
-                let recording = self.recording(set.id)?;
-                Ok(SetRecording { set, recording })
+                let tx = self.0.unchecked_transaction()?;
+                let recording = read_recording(&tx, set.id, true)?;
+                let lineup = lineups::read(&tx, &set)?;
+                tx.commit()?;
+                Ok(OpenSetRecording {
+                    set,
+                    recording,
+                    lineup,
+                })
             })
             .transpose()
     }
 
+    #[cfg(test)]
     pub fn recording(&self, set_id: i64) -> Result<Recording> {
         let tx = self.0.unchecked_transaction()?;
-        let recording = read_recording(&tx, set_id)?;
+        let recording = read_recording(&tx, set_id, false)?;
         tx.commit()?;
         Ok(recording)
     }
@@ -172,7 +189,7 @@ impl Store {
         let sets = sets
             .into_iter()
             .map(|set| {
-                let recording = read_recording(&tx, set.id)?;
+                let recording = read_recording(&tx, set.id, false)?;
                 Ok(SetRecording { set, recording })
             })
             .collect::<Result<_>>()?;
@@ -195,12 +212,9 @@ impl Store {
         let entry_id = match edit {
             Edit::Action { player_id, counter } => {
                 if !tx.query_row(
-                    "SELECT EXISTS(
-                     SELECT 1 FROM player_sets ps JOIN match_roster roster
-                     ON roster.match_id = ps.match_id AND roster.player_id = ps.player_id
-                     WHERE ps.set_id = ?1 AND ps.player_id = ?2 AND roster.available
-                    )",
-                    params![set_id, player_id],
+                    "SELECT EXISTS(SELECT 1 FROM match_roster
+                     WHERE match_id = ? AND player_id = ? AND available)",
+                    params![set.match_id, player_id],
                     |row| row.get::<_, bool>(0),
                 )? {
                     return Err("This player is not available for new actions on this set.".into());
@@ -256,10 +270,13 @@ impl Store {
                 after,
             } => {
                 let updated = match player_id {
-                    Some(player) => tx.execute(
-                        "UPDATE player_sets SET notes = ? WHERE set_id = ? AND player_id = ? AND notes = ?",
-                        params![after, set_id, player, before],
-                    )?,
+                    Some(player) => {
+                        ensure_set_player(&tx, &set, player)?;
+                        tx.execute(
+                            "UPDATE player_sets SET notes = ? WHERE set_id = ? AND player_id = ? AND notes = ?",
+                            params![after, set_id, player, before],
+                        )?
+                    }
                     None => tx.execute(
                         "UPDATE sets SET notes = ? WHERE id = ? AND notes = ?",
                         params![after, set_id, before],
@@ -275,7 +292,7 @@ impl Store {
             Edit::Undo { entry_id } => Some(travel(&tx, &set, entry_id, true)?),
             Edit::Redo { entry_id } => Some(travel(&tx, &set, entry_id, false)?),
         };
-        let recording = read_recording(&tx, set_id)?;
+        let recording = read_recording(&tx, set_id, true)?;
         tx.commit()?;
         if let Some(id) = entry_id.filter(|_| travel_target.is_none()) {
             session_entries.insert(id);
@@ -289,6 +306,16 @@ impl Store {
 
 const STALE: &str = "These stats changed elsewhere. Reopen the set before editing them.";
 
+fn ensure_set_player(conn: &Connection, set: &Set, player: i64) -> Result<()> {
+    conn.execute(
+        "INSERT INTO player_sets(set_id, match_id, player_id)
+         SELECT ?1, match_id, player_id FROM match_roster WHERE match_id = ?2 AND player_id = ?3 AND available
+         ON CONFLICT(set_id, player_id) DO NOTHING",
+        params![set.id, set.match_id, player],
+    )?;
+    Ok(())
+}
+
 fn change_player(
     conn: &Connection,
     set: &Set,
@@ -296,6 +323,7 @@ fn change_player(
     kind: &str,
     update: impl FnOnce(&mut PlayerStats) -> std::result::Result<(), &'static str>,
 ) -> Result<Option<i64>> {
+    ensure_set_player(conn, set, player_id)?;
     let before = read_stats(conn, set.id, player_id)?;
     let mut after = before.clone();
     update(&mut after)?;
@@ -382,6 +410,7 @@ fn correct(conn: &Connection, set: &Set, target: i64, player: i64, counter: &str
     if source == player && from == counter {
         return Err("Choose a different player or outcome for the correction.".into());
     }
+    ensure_set_player(conn, set, player)?;
     let source_before = read_stats(conn, set.id, source)?;
     let mut source_after = source_before.clone();
     source_after.move_out(from, 1)?;
@@ -435,29 +464,41 @@ fn travel(conn: &Connection, set: &Set, target: i64, undo: bool) -> Result<i64> 
     )
 }
 
-fn read_recording(conn: &Connection, set_id: i64) -> Result<Recording> {
+fn read_recording(conn: &Connection, set_id: i64, include_available: bool) -> Result<Recording> {
     let notes = conn.query_row("SELECT notes FROM sets WHERE id = ?", [set_id], |r| {
         r.get(0)
     })?;
     let mut stmt = conn.prepare(
-        "SELECT p.id, p.name, roster.jersey, roster.position, roster.available
-         FROM player_sets ps JOIN players p ON p.id = ps.player_id
-         JOIN match_roster roster ON roster.match_id = ps.match_id AND roster.player_id = p.id
-         WHERE ps.set_id = ? ORDER BY p.id",
+        "SELECT p.id, p.name, roster.jersey, roster.position, roster.available, ps.player_id IS NOT NULL
+         FROM sets s JOIN match_roster roster ON roster.match_id = s.match_id
+         JOIN players p ON p.id = roster.player_id
+         LEFT JOIN player_sets ps ON ps.set_id = s.id AND ps.player_id = p.id
+         WHERE s.id = ? AND (ps.player_id IS NOT NULL OR (? AND roster.available)) ORDER BY p.id",
     )?;
-    let rows = stmt.query_map([set_id], |r| {
-        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+    let rows = stmt.query_map(params![set_id, include_available], |r| {
+        Ok((
+            r.get(0)?,
+            r.get(1)?,
+            r.get(2)?,
+            r.get(3)?,
+            r.get(4)?,
+            r.get::<_, bool>(5)?,
+        ))
     })?;
     let players = rows
         .map(|row| {
-            let (id, name, jersey, position, available) = row?;
+            let (id, name, jersey, position, available, recorded) = row?;
             Ok(SetPlayer {
                 id,
                 name,
                 jersey,
                 position,
                 available,
-                stats: read_stats(conn, set_id, id)?,
+                stats: if recorded {
+                    read_stats(conn, set_id, id)?
+                } else {
+                    PlayerStats::default()
+                },
             })
         })
         .collect::<Result<_>>()?;

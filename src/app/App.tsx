@@ -11,7 +11,7 @@ import { PlayerReporting } from "../features/players/PlayerReporting";
 import type { ReportSelection } from "../features/players/reportSelection";
 import { historyForSet, type History } from "../features/recording/recording";
 import { Settings } from "../features/settings/Settings";
-import type { SetRecording } from "../model/recording";
+import type { OpenSetRecording } from "../model/recording";
 import type { Preferences } from "../model/preferences";
 import { useTask } from "./useTask";
 import { ActionDialog } from "../ui/ActionDialog";
@@ -27,7 +27,7 @@ type WorkspacePage = "matches" | "players" | "settings";
 export function App() {
   const [data, setData] = useState<Overview>();
   const [seasonId, setSeasonId] = useState<number>();
-  const [opened, setOpened] = useState<{ matchId: number; initial: SetRecording | null }>();
+  const [opened, setOpened] = useState<{ matchId: number; initial: OpenSetRecording | null }>();
   const [screen, setScreen] = useState<WorkspacePage | "roles">("matches");
   const [rolesFrom, setRolesFrom] = useState<"players" | "settings">("players");
   const [rolesDialog, setRolesDialog] = useState(false);

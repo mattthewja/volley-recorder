@@ -1,4 +1,5 @@
 import type { Counter, Counts, Participation } from "../statistics/stats";
+import type { SetLineup } from "./lineup";
 
 export type Shortcuts = Partial<Record<Counter, string>>;
 export type Outcome = "won" | "lost" | "tied";
@@ -14,6 +15,7 @@ export type SetSummary = {
   score: Score | null; outcome_override: SetOutcome | null; outcome: SetOutcome | null;
 };
 export type SetRecording = { set: SetSummary; recording: Recording };
+export type OpenSetRecording = SetRecording & { lineup: SetLineup };
 
 export type EntryHistory = {
   id: number;

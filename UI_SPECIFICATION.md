@@ -35,7 +35,22 @@ Set notes | player notes | rotation totals / manual entry | Undo / Redo | Comple
 - Record visual feedback (e.g. last action + player and changed count); do not use blocking dialogs for routine entry. Action buttons identify actual outcome; do not confuse ace with receive 0.
 - Grid raw counts editable, derived totals visually differentiated; attack matrix accessible for correction. Commit nonnegative integers; cancel invalid edits; support clear reset to 0 explicitly. Do not edit derived totals directly.
 - Optional scoreboard separate from player recording. Explicit Our point / Opponent point. Use a labeled show/hide control for the manual rotation table. Unknown score/rotation is allowed; recording a point must not change rotation tallies.
-- Optional starting lineup and simple replacements, players without lineup remain selectable. Participation played/DNP/unknown.
+- Optional visual lineup and simple replacements; players without a court
+  position remain selectable. Participation is Played, DNP, or Unknown.
+- Record shows an overhead half-court by default, with six numbered positions,
+  court markings, and a bench. Court and bench share circular cards with the
+  jersey number as the largest text, the player's name underneath, and a
+  position badge attached outside the circle. The role's color tints both
+  the card and badge; the text still identifies the position.
+  Click to select for recording. **Edit lineup** supports drag-and-drop and
+  select-and-place. **Alt+drag** moves a player without entering edit mode.
+  The rotation arrows turn all six positions clockwise or counterclockwise,
+  including vacancies. The court shows the current arrangement without
+  inline usage instructions or a separate starting-lineup workflow.
+- A saved court/bench swap shows a brief **Undo** toast without moving the
+  recording controls. The court toolbar keeps a separate **Undo lineup
+  swap** action until another lineup change. Recorded actions do not use
+  or clear it.
 - Edit match availability from Recorder. Adding a player makes them
   available to the open set and new sets. Mark a removed player with prior
   set data as off roster: direct corrections remain available, but new
@@ -94,6 +109,11 @@ feedback behavior.
 **Players → Manage roles** is the main entry to the shared role editor.
 Settings links to the same editor. New player and Edit details can open it
 and return without losing unfinished changes.
+Roles may have a short name for compact placement. Show the full name with
+ellipsis when no short name is set and space runs out. Role names and
+nonblank short names must each be unique, ignoring case. A duplicate
+shows an informational dialog and leaves the edit form intact.
+New and existing roles offer a visual color picker.
 Future file operations use native dialogs. Restore will show what it
 replaces and ask for confirmation. Excel export is a report, not a restore
 mechanism.

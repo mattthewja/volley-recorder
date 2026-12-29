@@ -63,6 +63,6 @@ export type MatchResultChange = {
   match_id: number; completed: boolean; track_results: boolean; tally: Score | null; outcome: Outcome | null;
 };
 export type RoleChange =
-  | { kind: "add"; name: string }
-  | { kind: "rename"; id: number; name: string }
+  | { kind: "add"; name: string; short_name: string | null; color: string }
+  | { kind: "rename"; id: number; name: string; short_name: string | null; color: string }
   | { kind: "delete"; id: number };

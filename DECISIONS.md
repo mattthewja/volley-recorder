@@ -301,6 +301,14 @@ cover these decisions:
   same editor, and player creation and editing can open it without dropping
   their drafts. A renamed selected role follows its new label; a removed
   choice keeps its last selected label.
+- A role may have an optional short name. The default position abbreviations
+  are S (Setter), OH (Outside hitter), OPP (Opposite hitter), MB (Middle
+  blocker), and L (Libero). Full names and nonblank short names must each
+  be unique, ignoring case. A duplicate attempt is rejected and explained
+  in a dialog without clearing the draft.
+- Default role colors are blue for Setter, purple for Opposite hitter,
+  orange for Outside hitter, red for Libero, and green for Middle blocker.
+  The role picker can change the color independently of the role name.
 - Use motion to show control feedback and the active workspace. Follow both
   the app's motion preference and the system's reduced-motion preference.
 - Display jersey numbers inside a jersey silhouette, including in editable
@@ -313,10 +321,13 @@ cover these decisions:
   selected-player highlight. Hiding the court leaves roster-based recording
   available. Clicking an available player, on court or on the bench,
   selects them without moving them or changing participation.
+- Court and bench players use the same card: jersey and name inside, with
+  the role badge attached outside the bottom edge. Court positions keep their numbers. An omitted
+  short role name falls back to the full name with overflow ellipsis.
 - A set's current lineup allows vacancies. A new set starts empty and may
   copy the previous set's final positions, skipping unavailable players.
-  **Save starting lineup** captures a separate snapshot; a later
-  correction to the snapshot leaves the current lineup and stats intact.
+  The court is a visual aid for tracking positions and selecting players.
+  There is no separate starting-lineup workflow (supersedes that part of R2.05).
 - The bench contains available match-roster players without a court
   position. When a player becomes unavailable, vacate their current
   position without changing historical lineup entries or stats. Restoring
@@ -325,8 +336,11 @@ cover these decisions:
   Alt+drag is a shortcut. An occupied slot swaps players; a vacant slot
   accepts a player; moving to the bench leaves a vacancy. Invalid drops do
   not save. Each valid move saves immediately; **Done** exits edit mode.
-- **Rotate** advances the six physical positions, including vacancies, and
-  keeps the same player selected. Lineup changes are reviewable after
-  reopening the set and undoable separately from recording actions.
-  Lineups, scores, player counts, participation, and manual rotation tallies
-  do not update one another.
+- Clockwise and counterclockwise controls turn all six positions, including
+  vacancies, and keep the same player selected. The current arrangement
+  reopens with the set. Moving or turning cards does not edit scores,
+  player counts, participation, or manual rotation tallies.
+- The latest court/bench swap can be reversed from a toast or the court
+  toolbar. Recording and reopening the set do not clear that option.
+  Another lineup change supersedes it; lineup undo never changes the
+  player credited for a recorded action.

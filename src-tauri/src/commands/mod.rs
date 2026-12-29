@@ -3,8 +3,9 @@ use tauri::State;
 
 use crate::recording::Edit;
 use crate::sqlite::{
-    DirectoryChange, MatchResultChange, MatchReview, MatchRosterChange, Overview, Preferences,
-    RecordRemoval, ReportMatch, RoleChange, SaveResult, SetChange, SetRecording, Setup, Store,
+    DirectoryChange, LineupChange, MatchResultChange, MatchReview, MatchRosterChange,
+    OpenSetRecording, Overview, Preferences, RecordRemoval, ReportMatch, RoleChange, SaveResult,
+    SetChange, SetLineup, Setup, Store,
 };
 
 type Database<'a> = State<'a, Result<Mutex<Store>, String>>;
@@ -37,7 +38,7 @@ pub fn open_recording(
     db: Database<'_>,
     match_id: i64,
     set_id: Option<i64>,
-) -> Result<Option<SetRecording>, String> {
+) -> Result<Option<OpenSetRecording>, String> {
     with_store(db, |store| store.open_recording(match_id, set_id))
 }
 
@@ -82,6 +83,11 @@ pub fn change_directory(db: Database<'_>, change: DirectoryChange) -> Result<(),
 #[tauri::command]
 pub fn change_match_roster(db: Database<'_>, change: MatchRosterChange) -> Result<(), String> {
     with_store(db, |store| store.change_match_roster(change))
+}
+
+#[tauri::command]
+pub fn change_lineup(db: Database<'_>, change: LineupChange) -> Result<SetLineup, String> {
+    with_store(db, |store| store.change_lineup(change))
 }
 
 #[tauri::command]
