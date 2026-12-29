@@ -24,6 +24,7 @@ fn main() {
             commands::setup_record,
             commands::open_recording,
             commands::review_match,
+            commands::recent_history,
             commands::player_report,
             commands::change_set,
             commands::change_match_result,

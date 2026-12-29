@@ -27,54 +27,71 @@ pub struct HistoryEntry {
 }
 
 pub fn read(conn: &Connection, match_id: i64) -> Result<Vec<HistoryEntry>> {
-    let mut entries = conn.prepare(
-        "SELECT h.id, h.set_id, h.set_number, h.new_number, h.kind, h.committed_at,
+    read_entries(conn, "match_id = ?1", match_id, None, -1)
+}
+
+pub fn recent(conn: &Connection, set: &Set) -> Result<Vec<HistoryEntry>> {
+    read_entries(
+        conn,
+        "match_id = ?1 AND set_id = ?2
+         AND kind IN ('action', 'adjust_count', 'reclassify', 'correct', 'participation', 'undo', 'redo')",
+        set.match_id,
+        Some(set.id),
+        12,
+    )
+}
+
+fn read_entries(
+    conn: &Connection,
+    selection: &str,
+    match_id: i64,
+    set_id: Option<i64>,
+    limit: i64,
+) -> Result<Vec<HistoryEntry>> {
+    // Bound the selected entries before joining their player changes.
+    let mut statement = conn.prepare(&format!(
+        "WITH selected AS (
+             SELECT * FROM entry_history WHERE {selection} ORDER BY id DESC LIMIT ?3
+         )
+         SELECT h.id, h.set_id, h.set_number, h.new_number, h.kind, h.committed_at,
                 h.related_id, h.undone,
                 EXISTS(SELECT 1 FROM entry_history c WHERE c.related_id = h.id
-                       AND c.kind = 'correct' AND NOT c.undone)
-         FROM entry_history h WHERE h.match_id = ? ORDER BY h.id DESC",
-    )?;
-    let mut players = conn.prepare(
-        "SELECT hp.entry_id, hp.player_id, coalesce(p.name, 'Deleted player'), hp.changes
-         FROM entry_history_players hp JOIN entry_history h ON h.id = hp.entry_id
-         LEFT JOIN players p ON p.id = hp.player_id WHERE h.match_id = ?
-         ORDER BY hp.entry_id DESC, hp.slot",
-    )?;
-    let mut by_entry = std::collections::BTreeMap::<i64, Vec<HistoryPlayer>>::new();
-    let sides = players.query_map([match_id], |row| {
-        Ok((
-            row.get(0)?,
-            row.get(1)?,
-            row.get(2)?,
-            row.get::<_, Option<String>>(3)?,
-        ))
-    })?;
-    for side in sides {
-        let (id, player_id, name, changes) = side?;
-        by_entry.entry(id).or_default().push(HistoryPlayer {
-            player_id,
-            name,
-            changes: changes
-                .map(|value| serde_json::from_str(&value))
-                .transpose()?,
-        });
-    }
-    let rows = entries.query_map([match_id], |row| {
+                       AND c.kind = 'correct' AND NOT c.undone),
+                hp.slot, hp.player_id, coalesce(p.name, 'Deleted player'), hp.changes
+         FROM selected h LEFT JOIN entry_history_players hp ON hp.entry_id = h.id
+         LEFT JOIN players p ON p.id = hp.player_id
+         ORDER BY h.id DESC, hp.slot"
+    ))?;
+    let mut rows = statement.query(params![match_id, set_id, limit])?;
+    let mut entries: Vec<HistoryEntry> = Vec::new();
+    while let Some(row) = rows.next()? {
         let id = row.get(0)?;
-        Ok(HistoryEntry {
-            id,
-            set_id: row.get(1)?,
-            set_number: row.get(2)?,
-            new_number: row.get(3)?,
-            kind: row.get(4)?,
-            committed_at: row.get(5)?,
-            related_id: row.get(6)?,
-            undone: row.get(7)?,
-            superseded: row.get(8)?,
-            players: by_entry.remove(&id).unwrap_or_default(),
-        })
-    })?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+        if entries.last().is_none_or(|entry| entry.id != id) {
+            entries.push(HistoryEntry {
+                id,
+                set_id: row.get(1)?,
+                set_number: row.get(2)?,
+                new_number: row.get(3)?,
+                kind: row.get(4)?,
+                committed_at: row.get(5)?,
+                related_id: row.get(6)?,
+                undone: row.get(7)?,
+                superseded: row.get(8)?,
+                players: Vec::new(),
+            });
+        }
+        if row.get::<_, Option<i64>>(9)?.is_some() {
+            let changes: Option<String> = row.get(12)?;
+            entries.last_mut().unwrap().players.push(HistoryPlayer {
+                player_id: row.get(10)?,
+                name: row.get(11)?,
+                changes: changes
+                    .map(|value| serde_json::from_str(&value))
+                    .transpose()?,
+            });
+        }
+    }
+    Ok(entries)
 }
 
 pub fn append(

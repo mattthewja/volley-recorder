@@ -104,6 +104,10 @@ them, or leave and confirm discarding to restore the saved settings.
 Manage positions and team roles from **Players → Manage roles**.
 The role editor is also available from Settings and player forms.
 
+Open **Recent actions** beside the match views to see the current set's
+latest saved entries while recording. Select **Correct…** on an action to
+change its player or outcome. For the full match history, use **Match Review**.
+
 For a real-set trial, record what you can observe and note where selecting
 players, entering stats, or correcting mistakes interrupts your workflow.
 Record findings in the [end-user validation checklist](END_USER_VALIDATION.md).

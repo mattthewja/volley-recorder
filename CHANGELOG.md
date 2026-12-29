@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- A color-coded recent action log in Record with live saved entries and
+  direct access to linked corrections.
 - An optional visual half-court for player selection and bench replacements.
   The current arrangement reopens with the set.
 - Drag court and bench cards, or turn the six positions clockwise or

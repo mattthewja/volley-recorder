@@ -190,6 +190,12 @@ hold entry IDs and move only after the database compares the affected values
 and commits both the edit and the Undo or Redo history entry. Notes remain
 undoable in memory and are outside entry history, along with set completion.
 
+`recent_history` reads up to 12 saved statistical entries for the active set.
+It uses the same entry and player-change reader as Match Review, limiting
+the entries before joining player details. Record fetches it when the log
+opens or the set changes, and refreshes it only after a save returns a
+history entry ID. Failed saves and unsaved changes never enter the log.
+
 ## Player reporting
 
 `player_report` reads saved counts and participation for all matches or the
