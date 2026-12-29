@@ -97,8 +97,10 @@ removes the database's seasons, rosters, recordings, history, and preferences.
 Action buttons show their shortcuts. Use Tab and Enter/Space to select a
 player, or Up/Down while focused on a player button. Raw count edits save on
 Enter or when leaving the cell; Esc cancels. Redo is `Ctrl/Cmd+Shift+Z` or
-`Ctrl/Cmd+Y`. Open **Settings** to change action keys, theme, interface size,
-transitions, sound feedback, or the list of player roles.
+`Ctrl/Cmd+Y`. Open the **Settings** gear, then choose **Graphics & audio**
+for theme, interface size, transitions, and feedback sounds, or **Shortcuts**
+for action keys. Manage positions and team roles from **Players → Manage roles**.
+The role editor is also available from Settings and player forms.
 
 For a real-set trial, record what you can observe and note where selecting
 players, entering stats, or correcting mistakes interrupts your workflow.

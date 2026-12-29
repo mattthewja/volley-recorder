@@ -100,3 +100,13 @@ See [approved workflow decisions](DECISIONS.md#season-player-and-match-navigatio
 | **Interpret performance against peers:** As an operator, I want to tell which player statistics are favorable relative to peers. | A lower serving average and a higher hitting average than the peer reference both show favorable feedback. Each bar uses its observed range and shows a ±25% reference band. Multi-player comparison still distinguishes players by name and color. |
 | **Identify matches within a season:** As an operator, I want match numbers that make sense for the season I’m viewing. | The first match in each season is Match 1. Deleting Match 2 does not change the number of Match 3. |
 | **See player participation:** As an operator, I want to see how many matches and sets a player played out of the selected totals. | A player who played one set in a three-set match shows 1 of 1 matches and 1 of 3 sets played. Filters change both the count and the team total; DNP and unassigned sets never count as played. |
+
+## Settings and visual lineup follow-up
+
+| Story | Acceptance example |
+|---|---|
+| **Find settings and manage roles:** As an operator, I want clearly separated settings and role management where I work with players. | Open the gear, switch between Graphics & audio and Shortcuts without losing drafts, and open the same role editor from Settings, Players, and player forms. Returning to a player form keeps its draft. |
+| **Record from a visual lineup:** As an operator, I want to see and select players on an overhead half-court or bench without being required to enter a lineup. | An empty set shows the court and available bench players. Selecting a player highlights them and routes existing recorder actions to them. |
+| **Rotate and correct the lineup:** As an operator, I want to rotate, swap positions, and bring players in and out visually. | A rotation advances occupied and vacant positions. A replacement exchanges court and bench positions, survives reopening, and can be undone without changing recorded stats. A starting lineup remains reviewable separately. |
+
+See the [approved visual lineup decisions](DECISIONS.md#visual-lineups-approved-for-development).

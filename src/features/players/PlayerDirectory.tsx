@@ -14,9 +14,11 @@ type PlayerContext = {
   onChange: (change: DirectoryChange) => Promise<boolean>;
 };
 
-export function PlayerDirectory({ overview, busy, onOpen, onCreated }: Pick<PlayerContext, "overview" | "busy"> & {
+export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, onManageRoles }: Pick<PlayerContext, "overview" | "busy"> & {
   onOpen: (playerId: number) => void;
   onCreated: (playerId: number) => void;
+  onRoles: () => void;
+  onManageRoles: () => void;
 }) {
   const [create, setCreate] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -26,6 +28,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated }: Pick<Play
     <h2 id="players-heading">Players</h2>
     <div className="toolbar">
       <button disabled={busy} onClick={() => setCreate(true)}>New player…</button>
+      <button disabled={busy} onClick={onRoles}>Manage roles</button>
       <label className="inline">
         <input type="checkbox" checked={showArchived} disabled={busy} onChange={(event) => setShowArchived(event.target.checked)} />
         Show archived players
@@ -39,7 +42,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated }: Pick<Play
     </ul>
     {create && <CreateRecordDialog title="New player" onClose={() => setCreate(false)} onCreated={onCreated}
       onCreate={(fields) => desktop.setup({ kind: "player", profile: readPlayerProfile(fields) })}>
-      <PlayerProfileFields roles={overview.roles} />
+      <PlayerProfileFields roles={overview.roles} onManageRoles={onManageRoles} />
     </CreateRecordDialog>}
   </section>;
 }

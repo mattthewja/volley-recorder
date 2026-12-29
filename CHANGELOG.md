@@ -52,6 +52,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   AI attribution, merging), AGENTS.md, and .github/pull_request_template.md.
 
 ### Changed
+- Settings now opens from a gear and separates Graphics & audio from
+  Shortcuts. Player roles can be managed from Players, Settings, or an
+  unfinished player form.
 - Single-player charts now show directional performance colors and peer
   reference bands. Match numbers are season-local, and player reports show
   matches and sets played out of the selected totals.

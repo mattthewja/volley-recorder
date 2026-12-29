@@ -341,6 +341,18 @@ sorting in both directions, unavailable values, outcome and season scopes,
 participation totals, unchanged roster membership, and carrying settings
 into the player summary. No schema change was needed.
 
+### Settings and visual lineup follow-up
+
+- [x] [Settings navigation and shared role editor](https://github.com/mattthewja/volley-recorder/issues/12).
+      Verified 19 TypeScript tests, 23 Rust tests, and a Windows debug build.
+      A WebView2 run covered keyboard entry, draft retention, discard
+      confirmation, shortcut save/reset, preference persistence, and
+      role rename/removal without losing player or season-roster drafts.
+- [ ] [Optional lineup data](https://github.com/mattthewja/volley-recorder/issues/5)
+      and [visual half-court recording](https://github.com/mattthewja/volley-recorder/issues/13).
+- [ ] [Explicit rotation and position changes](https://github.com/mattthewja/volley-recorder/issues/14)
+      and [court/bench replacements](https://github.com/mattthewja/volley-recorder/issues/15).
+
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.
 
