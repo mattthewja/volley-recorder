@@ -14,6 +14,7 @@ mod recordings;
 mod results;
 #[cfg(test)]
 use crate::recording::{Edit, Participation, PlayerStats};
+pub use history::HistoryEntry;
 pub use lineups::{LineupChange, SetLineup};
 pub use preferences::{Preferences, RoleChange};
 pub use recordings::{MatchReview, OpenSetRecording, ReportMatch, SaveResult};
@@ -2262,6 +2263,95 @@ mod tests {
             .history
             .iter()
             .all(|row| row.kind == "set_deleted" && row.set_id.is_none()));
+    }
+
+    #[test]
+    fn recent_history_is_bounded_to_the_active_set_and_updates_linked_statuses() {
+        let mut store = Store::open(Path::new(":memory:")).unwrap();
+        let (first, player) = sample_set(&mut store);
+        let match_id = find_set(&store.0, first).unwrap().match_id;
+        let second = store
+            .setup(Setup::Set {
+                match_id,
+                number: None,
+            })
+            .unwrap();
+        assert!(store.recent_history(first).unwrap().is_empty());
+        assert!(store.recent_history(second).unwrap().is_empty());
+
+        let first_actions: Vec<_> = (0..15)
+            .map(|_| action(&mut store, first, player, "ace"))
+            .collect();
+        let source = *first_actions.last().unwrap();
+        let other = action(&mut store, second, player, "is_k");
+        let correction = store
+            .edit(
+                first,
+                Edit::Correct {
+                    entry_id: source,
+                    player_id: player,
+                    counter: "is_k".into(),
+                },
+            )
+            .unwrap()
+            .entry_id
+            .unwrap();
+        let undo = store
+            .edit(
+                first,
+                Edit::Undo {
+                    entry_id: correction,
+                },
+            )
+            .unwrap()
+            .entry_id
+            .unwrap();
+        let redo = store
+            .edit(
+                first,
+                Edit::Redo {
+                    entry_id: correction,
+                },
+            )
+            .unwrap()
+            .entry_id
+            .unwrap();
+
+        assert!(store
+            .edit(
+                first,
+                Edit::Action {
+                    player_id: player,
+                    counter: "invalid".into()
+                }
+            )
+            .is_err());
+        let recent = store.recent_history(first).unwrap();
+        assert_eq!(recent.len(), 12);
+        assert_eq!(
+            recent
+                .iter()
+                .take(4)
+                .map(|entry| entry.id)
+                .collect::<Vec<_>>(),
+            [redo, undo, correction, source]
+        );
+        assert!(recent
+            .iter()
+            .all(|entry| entry.set_id == Some(first) && entry.players.len() == 1));
+        assert!(recent[3].superseded);
+        assert!(!recent[2].undone);
+        assert!(!recent.iter().any(|entry| entry.id == first_actions[0]));
+
+        let other_entries = store.recent_history(second).unwrap();
+        assert_eq!(other_entries.len(), 1);
+        assert_eq!(other_entries[0].id, other);
+        assert!(store
+            .review_match(match_id)
+            .unwrap()
+            .history
+            .iter()
+            .any(|entry| entry.id == first_actions[0]));
     }
 
     #[test]

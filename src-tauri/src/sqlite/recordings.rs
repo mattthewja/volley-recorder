@@ -198,6 +198,14 @@ impl Store {
         Ok(MatchReview { sets, history })
     }
 
+    pub fn recent_history(&self, set_id: i64) -> Result<Vec<history::HistoryEntry>> {
+        let tx = self.0.unchecked_transaction()?;
+        let set = find_set(&tx, set_id)?;
+        let entries = history::recent(&tx, &set)?;
+        tx.commit()?;
+        Ok(entries)
+    }
+
     pub fn edit(&mut self, set_id: i64, edit: Edit) -> Result<SaveResult> {
         let Self(conn, session_entries) = self;
         let travel_target = match &edit {

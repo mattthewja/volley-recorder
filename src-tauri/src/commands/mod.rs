@@ -3,7 +3,7 @@ use tauri::State;
 
 use crate::recording::Edit;
 use crate::sqlite::{
-    DirectoryChange, LineupChange, MatchResultChange, MatchReview, MatchRosterChange,
+    DirectoryChange, HistoryEntry, LineupChange, MatchResultChange, MatchReview, MatchRosterChange,
     OpenSetRecording, Overview, Preferences, RecordRemoval, ReportMatch, RoleChange, SaveResult,
     SetChange, SetLineup, Setup, Store,
 };
@@ -45,6 +45,11 @@ pub fn open_recording(
 #[tauri::command]
 pub fn review_match(db: Database<'_>, match_id: i64) -> Result<MatchReview, String> {
     with_store(db, |store| store.review_match(match_id))
+}
+
+#[tauri::command]
+pub fn recent_history(db: Database<'_>, set_id: i64) -> Result<Vec<HistoryEntry>, String> {
+    with_store(db, |store| store.recent_history(set_id))
 }
 
 #[tauri::command]

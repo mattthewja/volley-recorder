@@ -5,6 +5,7 @@ import type { Overview } from "../../desktop/contracts";
 import type { OpenSetRecording, ReviewSnapshot } from "../../model/recording";
 import type { Match } from "../../model/roster";
 import { Recorder } from "../recording/Recorder";
+import { RecentActions } from "../recording/RecentActions";
 import { historyForSet, type CorrectionSource, type History } from "../recording/recording";
 import { MatchReview } from "../review/MatchReview";
 import { MatchRosterEditor, matchRosterCandidates } from "./MatchRoster";
@@ -36,6 +37,7 @@ export function MatchWorkspace({ match, initial, overview, histories, busy, erro
   const savingNow = useRef(false);
   const [review, setReview] = useState<ReviewSnapshot | null>(null);
   const [correction, setCorrection] = useState<CorrectionSource | null>(null);
+  const [historyRevision, setHistoryRevision] = useState<number | null>(null);
   const [editSetResult, setEditSetResult] = useState(false);
   const [editMatchResult, setEditMatchResult] = useState(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
@@ -186,10 +188,14 @@ export function MatchWorkspace({ match, initial, overview, histories, busy, erro
     {busy && <p role="status">Updating match…</p>}
     {error && <p className="error" role="alert">{error}</p>}
     <div className="match-workspace">
-      <nav className="match-sidebar" aria-label="Match views">
-        {views.map(([id, label]) => <button key={id} type="button" aria-current={view === id ? "page" : undefined}
-          disabled={busy || saving} onClick={() => navigate(id)}><ViewIcon name={id} />{label}</button>)}
-      </nav>
+      <div className="match-sidebar">
+        <nav className="match-view-nav" aria-label="Match views">
+          {views.map(([id, label]) => <button key={id} type="button" aria-current={view === id ? "page" : undefined}
+            disabled={busy || saving} onClick={() => navigate(id)}><ViewIcon name={id} />{label}</button>)}
+        </nav>
+        {view === "record" && active && <RecentActions setId={active.set.id} revision={historyRevision} busy={busy}
+          correctionPending={busy || saving || correction !== null} onCorrect={setCorrection} />}
+      </div>
       <div className="match-content" ref={content}>
         <div hidden={view === "review"}>
           <div className="match-controls">{controls}</div>
@@ -204,10 +210,11 @@ export function MatchWorkspace({ match, initial, overview, histories, busy, erro
                  setActive((current) => current?.set.id === id ? { ...current, lineup } : current);
                })}
               sounds={overview.preferences.sounds}
-              navigationBusy={busy || view === "review"} onSaving={(value) => {
+               navigationBusy={busy || view === "review"} onSaving={(value) => {
                 savingNow.current = value;
                 setSaving(value);
-              }}
+               }}
+               onHistorySaved={setHistoryRevision}
               correction={correction} closeCorrection={() => setCorrection(null)} /> : <p>No sets in this match.</p>}
           </div>
         </div>

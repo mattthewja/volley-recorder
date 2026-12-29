@@ -1,31 +1,13 @@
 import type { EntryHistory } from "../../model/recording";
-import { actions, type Participation } from "../../statistics/stats";
 import { effectiveAction, type CorrectionSource } from "../recording/recording";
-
-const counterLabels = new Map(actions.map(([id, label]) => [id, label]));
-const participationLabels: Record<Participation, string> = {
-  unknown: "Unknown", played: "Played", dnp: "Did not play",
-};
-const kindLabels: Record<EntryHistory["kind"], string> = {
-  set_created: "Set created", set_renumbered: "Set renumbered", set_deleted: "Set deleted",
-  action: "New action", adjust_count: "Raw-count adjustment", reclassify: "Counts moved",
-  correct: "Linked correction", participation: "Participation changed", undo: "Undo", redo: "Redo",
-};
+import { historyChangeLabels, historyCounterLabels, historyKindLabels, historyNameIds, historyPlayerLabel } from "../recording/historyLabels";
 
 export function ReviewHistory({ entries, setNumbers, onCorrect }: {
   entries: EntryHistory[];
   setNumbers: ReadonlyMap<number, number>;
   onCorrect: (setId: number, source: CorrectionSource) => void;
 }) {
-  const names = new Map<string, Set<number>>();
-  for (const { players } of entries) {
-    for (const { player_id, name } of players) {
-      if (player_id === null) continue;
-      const ids = names.get(name) ?? new Set<number>();
-      ids.add(player_id);
-      names.set(name, ids);
-    }
-  }
+  const names = historyNameIds(entries);
   return <section className="panel data-panel" aria-labelledby="entry-history">
     <h2 id="entry-history">Entry history</h2>
     <p>Newest saves first. Set numbers are shown as saved. Older totals may have no entries.</p>
@@ -49,17 +31,14 @@ export function ReviewHistory({ entries, setNumbers, onCorrect }: {
               <td>Set {entry.set_number}{setId === null && " (deleted)"}
                 {currentNumber !== undefined && currentNumber !== entry.set_number && <div>Now Set {currentNumber}</div>}
               </td>
-              <td>{kindLabels[entry.kind]}{entry.related_id !== null && ` · #${entry.related_id}`}</td>
+              <td>{historyKindLabels[entry.kind]}{entry.related_id !== null && ` · #${entry.related_id}`}</td>
               <td>{entry.new_number !== null && `Renumbered to Set ${entry.new_number}`}
-                {entry.players.map(({ player_id, name, changes }, index) => <div key={index}>
-                  <strong>{name}{player_id !== null && (names.get(name)?.size ?? 0) > 1 && ` · Player ${player_id}`}</strong>
-                  {changes?.counts.map(({ counter, before, after }) =>
-                    <div key={counter}>{counterLabels.get(counter)}: {before} → {after}</div>)}
-                  {changes?.participation && <div>Participation: {participationLabels[changes.participation[0]]}
-                    {" → "}{participationLabels[changes.participation[1]]}</div>}
+                {entry.players.map((player, index) => <div key={index}>
+                  <strong>{historyPlayerLabel(player, names)}</strong>
+                  {historyChangeLabels(player.changes).map((label) => <div key={label}>{label}</div>)}
                 </div>)}
               </td>
-              <td>{status}{source && <div>{source.name} · {counterLabels.get(source.counter)}</div>}</td>
+              <td>{status}{source && <div>{source.name} · {historyCounterLabels.get(source.counter)}</div>}</td>
               <td>{source && setId !== null && <button onClick={() => onCorrect(setId, source)}
                 aria-label={`Correct entry #${entry.id}`}>Correct…</button>}</td>
             </tr>;

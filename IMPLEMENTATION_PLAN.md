@@ -373,6 +373,11 @@ into the player summary. No schema change was needed.
       Verified 28 Rust tests, 19 TypeScript tests, and a Windows v11-to-v12
       smoke run covering toast and toolbar undo, a recorded rally between
       swap and undo, visual hierarchy, and default and custom role colors.
+- [x] [Recent actions in Record](https://github.com/mattthewja/volley-recorder/issues/17).
+      Verified 29 Rust tests, 19 TypeScript tests, and Windows WebView2
+      checks for an unchanged recorder layout, keyboard access and recording,
+      live edits and corrections, Undo/Redo, rejected saves, and set switching.
+      No database migration was needed.
 
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.

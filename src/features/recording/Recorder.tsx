@@ -24,11 +24,12 @@ type Props = {
   history: History;
   navigationBusy: boolean;
   onSaving: (saving: boolean) => void;
+  onHistorySaved: (entryId: number) => void;
   correction: CorrectionSource | null;
   closeCorrection: () => void;
 };
 
-export function Recorder({ setId, view, initial, lineup, players, matchRoster, roles, onLineupEdit, shortcuts, sounds, history, navigationBusy, onSaving, correction, closeCorrection }: Props) {
+export function Recorder({ setId, view, initial, lineup, players, matchRoster, roles, onLineupEdit, shortcuts, sounds, history, navigationBusy, onSaving, onHistorySaved, correction, closeCorrection }: Props) {
   const committed = useRef(initial);
   const jobs = useRef<(() => Promise<void>)[]>([]);
   const running = useRef(false);
@@ -88,7 +89,10 @@ export function Recorder({ setId, view, initial, lineup, players, matchRoster, r
     committed.current = recording;
     setRecording(recording);
     setLastEdit(label);
-    if (sounds && entry_id !== null) playFeedback("saved");
+    if (entry_id !== null) {
+      onHistorySaved(entry_id);
+      if (sounds) playFeedback("saved");
+    }
     return entry_id;
   }
 

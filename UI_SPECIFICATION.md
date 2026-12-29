@@ -81,6 +81,13 @@ put you in an edit form. Season settings and player details open dedicated
 edit screens from visible actions on the read-only roster and player summary.
 
 The trial layout uses a scrollable **Entry history** table in Review.
+
+**Recent actions** in Record shows the active set's latest 12 saved stat
+entries, newest first. It uses the match sidebar on wider screens and a
+non-modal panel on narrow screens, so it does not move the recording
+controls. Color and labels identify action categories and edit types.
+Corrections reuse the existing correction dialog; opening the log does not
+change player selection or suspend recording shortcuts.
 **Correct…** on an effective entry opens its set and a correction dialog.
 Raw cell edits and bulk reclassification remain available for adjusting
 totals without selecting an earlier action.
