@@ -212,3 +212,12 @@ keeps a per-season counter for new matches. Internal match IDs remain stable
 for links and recorded data. The player-report read includes set identities
 even where there is no player-set row, so participation totals use the
 team's complete in-scope set list.
+
+[`010_set_lineups.sql`](src-tauri/migrations/010_set_lineups.sql) adds
+per-set lineup snapshots and their occupied court positions. A separate
+starting snapshot remains available when the current lineup changes.
+Lineup writes compare the last snapshot revision and save positions in
+one transaction. Roster changes append a vacancy when an assigned player
+becomes unavailable. Court changes do not create statistical observations
+or alter existing ones; an available bench player without a set row is
+included in Record and gets a row when an actual edit requires it.

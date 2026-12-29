@@ -351,10 +351,16 @@ into the player summary. No schema change was needed.
       The visual follow-up also verified immediate previews and rollback,
       a saved theme after restart, sliding navigation and press feedback,
       reduced-motion behavior, and jersey badges and editing with leading zeros.
-- [ ] [Optional lineup data](https://github.com/mattthewja/volley-recorder/issues/5)
+- [x] [Optional lineup data](https://github.com/mattthewja/volley-recorder/issues/5)
       and [visual half-court recording](https://github.com/mattthewja/volley-recorder/issues/13).
+      Verified 25 Rust tests, 19 TypeScript tests, and a Windows v9-to-v10
+      preview smoke run covering empty court, keyboard placement, recording
+      from bench and court, replacements, separate starting snapshots,
+      copying a lineup, roster changes, and restart.
 - [ ] [Explicit rotation and position changes](https://github.com/mattthewja/volley-recorder/issues/14)
       and [court/bench replacements](https://github.com/mattthewja/volley-recorder/issues/15).
+      Build on select-and-place with the dedicated rotation, drag shortcuts,
+      and independent lineup undo.
 
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.

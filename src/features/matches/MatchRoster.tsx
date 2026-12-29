@@ -57,27 +57,25 @@ export function MatchSetupRoster({ players }: { players: Candidate[] }) {
   </fieldset>;
 }
 
-export function MatchRosterEditor({ players, members, roles, setNumber, busy, onSave }: {
+export function MatchRosterEditor({ players, members, roles, busy, onSave }: {
   players: Candidate[];
   members: MatchRosterMember[];
   roles: Role[];
-  setNumber?: number;
   busy: boolean;
   onSave: (before: MatchRosterMember[], after: MatchRosterMember[]) => Promise<string | null>;
 }) {
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" disabled={busy} onClick={() => setOpen(true)}>Edit match roster…</button>
-    {open && <RosterDialog players={players} members={members} roles={roles} setNumber={setNumber} busy={busy}
+    {open && <RosterDialog players={players} members={members} roles={roles} busy={busy}
       onSave={onSave} onClose={() => setOpen(false)} />}
   </>;
 }
 
-function RosterDialog({ players, members, roles, setNumber, busy, onSave, onClose }: {
+function RosterDialog({ players, members, roles, busy, onSave, onClose }: {
   players: Candidate[];
   members: MatchRosterMember[];
   roles: Role[];
-  setNumber?: number;
   busy: boolean;
   onSave: (before: MatchRosterMember[], after: MatchRosterMember[]) => Promise<string | null>;
   onClose: () => void;
@@ -110,8 +108,8 @@ function RosterDialog({ players, members, roles, setNumber, busy, onSave, onClos
   return <dialog className="match-roster-dialog" ref={dialog} aria-labelledby="match-roster-heading"
     onCancel={(event) => { event.preventDefault(); if (!busy) close(); }}>
     <h2 id="match-roster-heading">Edit match roster</h2>
-    <p>Selected players are available for{setNumber === undefined ? " new sets" : ` Set ${setNumber} and new sets`}.
-      {" "}Removing a player from the roster keeps their existing counts and notes available for correction.</p>
+    <p>Selected players are available to record in this match. Removing a player vacates their
+      court position and keeps their existing counts and notes available for correction.</p>
     <p>Jersey and position edits apply to this match only.</p>
     {error && <p className="error" role="alert">{error}</p>}
     <form onSubmit={(event) => void submit(event)}>

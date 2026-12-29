@@ -58,7 +58,7 @@ with that identifier share the same data. Keep synthetic trial data separate
 from real records by passing `--config` with a JSON config file containing
 `{"identifier":"app.volleyrecorder.trial"}` to the Tauri CLI.
 
-The current prototype uses schema v9 and upgrades dated databases in place.
+The current source build uses schema v10 and upgrades dated databases in place.
 Older counts do not get synthetic history. Existing player names are kept
 intact in the first-name field for later editing. Earlier test databases
 containing undated seasons remain untouched and show a reset message on open.
@@ -107,6 +107,20 @@ The role editor is also available from Settings and player forms.
 For a real-set trial, record what you can observe and note where selecting
 players, entering stats, or correcting mistakes interrupts your workflow.
 Record findings in the [end-user validation checklist](END_USER_VALIDATION.md).
+
+### Try the visual half-court
+
+1. Open **Record** for a set. Its court starts empty, with available players
+   on the bench. Select a bench or court player to record as usual.
+2. Choose **Edit lineup**, select a player, then select a court position.
+   Selecting an occupied position moves the outgoing player to the bench
+   or swaps two on-court players. Each move saves as you make it. Choose
+   **Done** to return to recording.
+3. Use **Save starting lineup** to keep a separate snapshot. Changes to the
+   current court do not rewrite it. Expand **Lineup history** for saved moves.
+4. Add another set to start empty again, or copy the previous set's lineup.
+   **Hide court** keeps the roster list available.
+
 ### Try set management
 
 1. Use an isolated trial match. Use **+ New set** to create Sets 2 and 3,

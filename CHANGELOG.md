@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- An optional visual half-court for player selection, starting lineups, and
+  bench replacements. Saved placements and lineup history reopen with the set.
 - Sortable season roster statistics with participation, shared report filters,
   and a link to each player's summary in the same scope.
 - Direct player addition and roster copying from the season workspace.

@@ -2,15 +2,21 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { desktop } from "../../desktop/client";
 import type { SaveEditRequest } from "../../desktop/contracts";
 import type { Recording, Shortcuts } from "../../model/recording";
+import type { LineupEdit, SetLineup } from "../../model/lineup";
+import type { Player } from "../../model/roster";
 import type { CorrectionSource, History } from "./recording";
 import { actions, maxCount, statGroups, type Counter, type Participation } from "../../statistics/stats";
 import { playFeedback } from "../../ui/feedback";
 import { Jersey } from "../../ui/Jersey";
+import { LineupCourt } from "./LineupCourt";
 
 type Props = {
   setId: number;
   view: "record" | "raw";
   initial: Recording;
+  lineup: SetLineup;
+  players: Player[];
+  onLineupEdit: (edit: LineupEdit) => Promise<string | null>;
   shortcuts: Shortcuts;
   sounds: boolean;
   history: History;
@@ -20,7 +26,7 @@ type Props = {
   closeCorrection: () => void;
 };
 
-export function Recorder({ setId, view, initial, shortcuts, sounds, history, navigationBusy, onSaving, correction, closeCorrection }: Props) {
+export function Recorder({ setId, view, initial, lineup, players, onLineupEdit, shortcuts, sounds, history, navigationBusy, onSaving, correction, closeCorrection }: Props) {
   const committed = useRef(initial);
   const jobs = useRef<(() => Promise<void>)[]>([]);
   const running = useRef(false);
@@ -221,9 +227,12 @@ export function Recorder({ setId, view, initial, shortcuts, sounds, history, nav
           </div>
           </fieldset>
         </form>
-      </dialog>}
-      <div className="recorder">
-        <aside className="player-picker panel">
+       </dialog>}
+       <div className="recorder">
+         <div className="recording-players">
+         <LineupCourt lineup={lineup} players={recording.players} directory={players} selectedId={selectedId}
+           busy={busy || navigationBusy} onSelect={setSelectedId} onEdit={onLineupEdit} />
+         <aside className="player-picker panel">
           <header className="section-heading"><h2>Players</h2><span className="count-chip">{recording.players.length}</span></header>
           {!recording.players.length && <p>No players are assigned to this set. Use Edit match roster to add players.</p>}
           <div className="player-list">
@@ -262,7 +271,8 @@ export function Recorder({ setId, view, initial, shortcuts, sounds, history, nav
               <option value="dnp">Did not play (DNP)</option>
             </select>
           </label>}
-        </aside>
+         </aside>
+         </div>
         <section className="entry-panel" aria-labelledby="actions">
           <header className="entry-focus">
             <span className="eyebrow">{selected ? (selected.available ? "Recording for" : "Correcting records for") : "Record"}</span>

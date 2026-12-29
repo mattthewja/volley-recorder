@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RunTask } from "../../app/useTask";
 import { desktop } from "../../desktop/client";
 import type { Overview } from "../../desktop/contracts";
-import type { ReviewSnapshot, SetRecording } from "../../model/recording";
+import type { OpenSetRecording, ReviewSnapshot } from "../../model/recording";
 import type { Match } from "../../model/roster";
 import { Recorder } from "../recording/Recorder";
 import { historyForSet, type CorrectionSource, type History } from "../recording/recording";
@@ -15,7 +15,7 @@ import { playFeedback } from "../../ui/feedback";
 
 type Props = {
   match: Match;
-  initial: SetRecording | null;
+  initial: OpenSetRecording | null;
   overview: Overview;
   histories: Map<number, History>;
   busy: boolean;
@@ -109,9 +109,10 @@ export function MatchWorkspace({ match, initial, overview, histories, busy, erro
         await reload();
         await openSet(id);
       })}
-      onRenumber={(set, number) => changeSet(async () => {
-        await desktop.changeSet({ kind: "renumber", set_id: set.id, number });
-        await refreshActiveSet(set.id);
+       onRenumber={(set, number) => changeSet(async () => {
+         await desktop.changeSet({ kind: "renumber", set_id: set.id, number });
+         await reload();
+         await openSet(set.id);
       })}
       onComplete={(set) => {
         if (!savingNow.current && !set.completed && match.track_results) {
@@ -135,7 +136,7 @@ export function MatchWorkspace({ match, initial, overview, histories, busy, erro
        <button disabled={busy || saving} onClick={() => setEditSetResult(true)}>Edit set result…</button>}
      <MatchRosterEditor players={matchRosterCandidates(overview, match.season_id, members)}
        roles={overview.roles}
-      members={members} setNumber={active?.set.number} busy={busy || saving}
+       members={members} busy={busy || saving}
       onSave={async (before, members) => {
         let failure: string | null = "The match is busy. Try again.";
         await run(async () => {
@@ -195,7 +196,13 @@ export function MatchWorkspace({ match, initial, overview, histories, busy, erro
           <div id="active-set-panel" role={active ? "tabpanel" : undefined}
             aria-labelledby={active ? `set-tab-${active.set.id}` : undefined} inert={busy}>
             {active ? <Recorder key={active.set.id} setId={active.set.id} view={view === "raw" ? "raw" : "record"}
-              initial={active.recording} shortcuts={overview.shortcuts} history={histories.get(active.set.id)!}
+               initial={active.recording} shortcuts={overview.shortcuts} history={histories.get(active.set.id)!}
+               lineup={active.lineup} players={overview.players}
+               onLineupEdit={(edit) => changeSet(async () => {
+                 const id = active.set.id;
+                 const lineup = await desktop.changeLineup(id, active.lineup.revision, edit);
+                 setActive((current) => current?.set.id === id ? { ...current, lineup } : current);
+               })}
               sounds={overview.preferences.sounds}
               navigationBusy={busy || view === "review"} onSaving={(value) => {
                 savingNow.current = value;

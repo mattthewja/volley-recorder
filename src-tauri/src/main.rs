@@ -31,6 +31,7 @@ fn main() {
             commands::change_role,
             commands::change_directory,
             commands::change_match_roster,
+            commands::change_lineup,
             commands::remove_record,
             commands::save_edit,
             commands::save_shortcuts

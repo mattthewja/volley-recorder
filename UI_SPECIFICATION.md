@@ -36,6 +36,11 @@ Set notes | player notes | rotation totals / manual entry | Undo / Redo | Comple
 - Grid raw counts editable, derived totals visually differentiated; attack matrix accessible for correction. Commit nonnegative integers; cancel invalid edits; support clear reset to 0 explicitly. Do not edit derived totals directly.
 - Optional scoreboard separate from player recording. Explicit Our point / Opponent point. Use a labeled show/hide control for the manual rotation table. Unknown score/rotation is allowed; recording a point must not change rotation tallies.
 - Optional starting lineup and simple replacements, players without lineup remain selectable. Participation played/DNP/unknown.
+- Record shows an overhead half-court by default, with six labeled positions,
+  court markings, and a bench. Select a named circle or a bench player to
+  record. **Edit lineup** changes court placements with select-and-place;
+  **Save starting lineup** records a separate starting snapshot. Each
+  current move saves immediately and is visible in **Lineup history**.
 - Edit match availability from Recorder. Adding a player makes them
   available to the open set and new sets. Mark a removed player with prior
   set data as off roster: direct corrections remain available, but new
