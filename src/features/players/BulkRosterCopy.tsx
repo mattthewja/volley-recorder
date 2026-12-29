@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DirectoryChange, Overview } from "../../desktop/contracts";
 import type { RosterField, Season, SeasonMembership } from "../../model/roster";
+import { Jersey } from "../../ui/Jersey";
 import { defaultSourceId, eligibleSources, rosterFields } from "./rosterCopy";
 
 const allFields = rosterFields.map(([id]) => id);
@@ -166,7 +167,7 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
                     const retained = (choice.fields ?? allFields).filter((field) => field !== id);
                     setChoice(player.id, { fields: event.target.checked ? [...retained, id] : retained });
                   }} />
-                {source.details[id]}
+                 {id === "jersey" ? <Jersey number={source.details.jersey} /> : source.details[id]}
               </label> : "—"}
             </td>)}
             <td><SelectionCheckbox label={`Copy all fields for ${name}`} selected={included ? fields.length : 0}

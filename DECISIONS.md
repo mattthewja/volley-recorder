@@ -290,3 +290,43 @@ cover these decisions:
 - Player participation summaries count matches and sets marked played out
   of the team's matches and sets in the current reporting scope. A match
   counts as played when the player played at least one included set.
+
+### Settings navigation and role management
+
+- The Settings gear opens **Graphics & audio** by default. Its preferences
+  preview immediately and persist only on Save. Switching sections preserves
+  drafts, and leaving Settings without saving asks before restoring the
+  previously saved preferences.
+- **Players → Manage roles** is the primary entry. Settings links to the
+  same editor, and player creation and editing can open it without dropping
+  their drafts. A renamed selected role follows its new label; a removed
+  choice keeps its last selected label.
+- Use motion to show control feedback and the active workspace. Follow both
+  the app's motion preference and the system's reduced-motion preference.
+- Display jersey numbers inside a jersey silhouette, including in editable
+  jersey fields. Use graphics alongside readable names and labels.
+
+### Visual lineups (approved for development)
+
+- Record shows an overhead half-court by default, even with all positions
+  empty. Show the net, court markings, named player circles, and a clear
+  selected-player highlight. Hiding the court leaves roster-based recording
+  available. Clicking an available player, on court or on the bench,
+  selects them without moving them or changing participation.
+- A set's current lineup allows vacancies. A new set starts empty and may
+  copy the previous set's final positions, skipping unavailable players.
+  **Save starting lineup** captures a separate snapshot; a later
+  correction to the snapshot leaves the current lineup and stats intact.
+- The bench contains available match-roster players without a court
+  position. When a player becomes unavailable, vacate their current
+  position without changing historical lineup entries or stats. Restoring
+  availability puts them on the bench.
+- **Edit lineup** allows drag or select-and-place, including by keyboard.
+  Alt+drag is a shortcut. An occupied slot swaps players; a vacant slot
+  accepts a player; moving to the bench leaves a vacancy. Invalid drops do
+  not save. Each valid move saves immediately; **Done** exits edit mode.
+- **Rotate** advances the six physical positions, including vacancies, and
+  keeps the same player selected. Lineup changes are reviewable after
+  reopening the set and undoable separately from recording actions.
+  Lineups, scores, player counts, participation, and manual rotation tallies
+  do not update one another.

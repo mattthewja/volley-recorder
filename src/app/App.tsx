@@ -1,33 +1,59 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { desktop } from "../desktop/client";
-import type { DirectoryChange, Overview, RecordRemoval } from "../desktop/contracts";
+import type { DirectoryChange, Overview, RecordRemoval, RoleChange } from "../desktop/contracts";
 import { MatchesPage } from "../features/matches/MatchesPage";
 import { MatchWorkspace } from "../features/matches/MatchWorkspace";
 import { SeasonEditor } from "../features/matches/SeasonEditor";
 import { PlayerEditor, PlayerSummary } from "../features/players/PlayerDetails";
 import { PlayerDirectory, PlayerManagement } from "../features/players/PlayerDirectory";
+import { PlayerRoles } from "../features/players/PlayerRoles";
 import { PlayerReporting } from "../features/players/PlayerReporting";
 import type { ReportSelection } from "../features/players/reportSelection";
 import { historyForSet, type History } from "../features/recording/recording";
 import { Settings } from "../features/settings/Settings";
 import type { SetRecording } from "../model/recording";
+import type { Preferences } from "../model/preferences";
 import { useTask } from "./useTask";
-import { CourtMark } from "../ui/VisualIdentity";
+import { ActionDialog } from "../ui/ActionDialog";
+import { CourtMark, ViewIcon } from "../ui/VisualIdentity";
 import { prepareFeedback } from "../ui/feedback";
 
 type DetailPage =
   | { kind: "season"; seasonId: number }
   | { kind: "player"; playerId: number; seasonId?: number; origin: "roster" | "directory";
     view: "summary" | "edit" | "compare"; fromSummary?: boolean; reportSelection?: ReportSelection };
+type WorkspacePage = "matches" | "players" | "settings";
 
 export function App() {
   const [data, setData] = useState<Overview>();
   const [seasonId, setSeasonId] = useState<number>();
   const [opened, setOpened] = useState<{ matchId: number; initial: SetRecording | null }>();
-  const [screen, setScreen] = useState<"matches" | "players" | "settings">("matches");
+  const [screen, setScreen] = useState<WorkspacePage | "roles">("matches");
+  const [rolesFrom, setRolesFrom] = useState<"players" | "settings">("players");
+  const [rolesDialog, setRolesDialog] = useState(false);
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  const [preferencesDraft, setPreferencesDraft] = useState<Preferences>();
+  const [pendingScreen, setPendingScreen] = useState<WorkspacePage>();
   const [detail, setDetail] = useState<DetailPage>();
   const { busy, error, setError, run } = useTask();
   const histories = useRef(new Map<number, History>());
+  const activePage = screen === "roles" ? rolesFrom : screen;
+
+  function navigate(page: WorkspacePage) {
+    if (activePage === "settings" && page !== "settings" && settingsDirty) {
+      setPendingScreen(page);
+      return;
+    }
+    if (page !== "settings") setPreferencesDraft(undefined);
+    setScreen(page);
+    setError("");
+  }
+
+  function openRoles(from: "players" | "settings") {
+    setRolesFrom(from);
+    setScreen("roles");
+    setError("");
+  }
 
   async function load() {
     const overview = await desktop.overview();
@@ -36,21 +62,24 @@ export function App() {
   }
 
   useEffect(() => { void run(async () => { await load(); }); }, []);
-  const preferences = data?.preferences;
-  useEffect(() => {
+  const preferences = preferencesDraft ?? data?.preferences;
+  useLayoutEffect(() => {
     if (!preferences) return;
     const root = document.documentElement;
     root.dataset.theme = preferences.theme;
     root.dataset.interfaceSize = preferences.interface_size;
     root.dataset.animations = String(preferences.animations);
-    if (!preferences.sounds) return;
+  }, [preferences]);
+  const sounds = preferences?.sounds;
+  useEffect(() => {
+    if (!sounds) return;
     window.addEventListener("pointerdown", prepareFeedback);
     window.addEventListener("keydown", prepareFeedback);
     return () => {
       window.removeEventListener("pointerdown", prepareFeedback);
       window.removeEventListener("keydown", prepareFeedback);
     };
-  }, [preferences]);
+  }, [sounds]);
 
   async function openMatch(matchId: number, setId?: number) {
     const initial = await desktop.openRecording(matchId, setId);
@@ -77,6 +106,20 @@ export function App() {
       saved = true;
     });
     return saved;
+  }
+
+  async function changeRole(change: RoleChange) {
+    let failure: string | null = "The workspace is busy. Try again.";
+    await run(async () => {
+      try {
+        await desktop.changeRole(change);
+        await load();
+        failure = null;
+      } catch (error) {
+        failure = String(error);
+      }
+    });
+    return failure;
   }
 
   async function removeRecord(removal: RecordRemoval) {
@@ -152,58 +195,71 @@ export function App() {
     </>}
     {detail?.kind === "player" && detailPlayer && detail.view === "edit" &&
       <PlayerEditor player={detailPlayer} season={detailSeason} membership={detailMembership} busy={busy}
-        roles={data.roles}
+         roles={data.roles} onManageRoles={() => setRolesDialog(true)}
         onSave={changeDirectory} onCancel={() => openDetail(detail.fromSummary ? { ...detail, view: "summary" } : undefined)} />}
     {detail && (detail.kind === "season" ? !detailSeason : !detailPlayer) &&
       <button disabled={busy} onClick={() => openDetail()}>Back</button>}
     <div hidden={detail !== undefined}>
       <header className="app-header">
         <div className="app-brand"><CourtMark /><h1>Volley Recorder</h1></div>
-        <nav className="app-nav" aria-label="Workspace pages">
-          {([["matches", "Matches"], ["players", "Players"], ["settings", "Settings"]] as const).map(([id, label]) =>
-            <button key={id} aria-pressed={screen === id} disabled={busy}
-              onClick={() => { setScreen(id); setError(""); }}>{label}</button>)}
+        <nav className="app-nav" aria-label="Workspace pages" data-active={activePage}>
+          {([["matches", "Matches"], ["players", "Players"]] as const).map(([id, label]) =>
+            <button key={id} aria-pressed={activePage === id} disabled={busy}
+              onClick={() => navigate(id)}><ViewIcon name={id} />{label}</button>)}
+          <button className="settings-entry" aria-label="Settings" title="Settings" aria-pressed={activePage === "settings"}
+            disabled={busy} onClick={() => navigate("settings")}><ViewIcon name="settings" /></button>
         </nav>
       </header>
-      {screen === "settings" && <Settings data={data} busy={busy}
+      {activePage === "settings" && <div hidden={screen !== "settings"}><Settings data={data} busy={busy}
+        draft={preferencesDraft ?? data.preferences} onPreview={setPreferencesDraft}
+        onRoles={() => openRoles("settings")} onDirtyChange={setSettingsDirty}
         onPreferences={async (next) => {
           let saved = false;
           await run(async () => {
             await desktop.savePreferences(next);
             setData((current) => current && { ...current, preferences: next });
+            setPreferencesDraft(undefined);
             saved = true;
           });
           return saved;
         }}
-        onShortcuts={(shortcuts) => void run(async () => {
-          await desktop.saveShortcuts(shortcuts);
-          setData((current) => current && { ...current, shortcuts });
-        })}
-        onRole={async (change) => {
-          let failure: string | null = "Settings are busy. Try again.";
+        onShortcuts={async (shortcuts) => {
+          let saved = false;
           await run(async () => {
-            try {
-              await desktop.changeRole(change);
-              await load();
-              failure = null;
-            } catch (error) {
-              failure = String(error);
-            }
+            await desktop.saveShortcuts(shortcuts);
+            setData((current) => current && { ...current, shortcuts });
+            saved = true;
           });
-          return failure;
-        }} />}
-      {screen === "players" && <PlayerDirectory overview={data} busy={busy}
+          return saved;
+        }} /></div>}
+      {screen === "roles" && <PlayerRoles roles={data.roles} busy={busy} onChange={changeRole}
+        onBack={() => navigate(rolesFrom)} backLabel={rolesFrom === "settings" ? "Back to Settings" : "Back to Players"} />}
+      {activePage === "players" && <div hidden={screen !== "players"}><PlayerDirectory overview={data} busy={busy}
+        onRoles={() => openRoles("players")} onManageRoles={() => setRolesDialog(true)}
         onOpen={(playerId) => openDetail({ kind: "player", playerId, view: "summary", origin: "directory" })}
         onCreated={(playerId) => void run(async () => {
           await load();
           openDetail({ kind: "player", playerId, view: "summary", origin: "directory" });
-        })} />}
+        })} /></div>}
       {screen === "matches" && <MatchesPage overview={data} season={season} busy={busy} run={run} reload={load}
         onSeason={setSeasonId} onOpen={openMatch} onRemove={removeRecord} onChange={changeDirectory}
         onEditSeason={(id) => { setSeasonId(id); openDetail({ kind: "season", seasonId: id }); }}
         onPlayerSummary={(playerId, seasonId, reportSelection) =>
           openDetail({ kind: "player", playerId, seasonId, reportSelection, view: "summary", origin: "roster" })}
-        onEditPlayer={(playerId, seasonId) => openDetail({ kind: "player", playerId, seasonId, view: "edit", origin: "roster" })} />}
+        onEditPlayer={(playerId, seasonId) => openDetail({ kind: "player", playerId, seasonId, view: "edit", origin: "roster" })}
+        onManageRoles={() => setRolesDialog(true)} />}
     </div>
+    {rolesDialog && <PlayerRoles modal roles={data.roles} busy={busy} onChange={changeRole}
+      onBack={() => setRolesDialog(false)} backLabel="Back to player form" />}
+    {pendingScreen && <ActionDialog title="Discard Settings changes?" submitLabel="Discard changes"
+      onClose={() => setPendingScreen(undefined)} onSave={async () => {
+        setSettingsDirty(false);
+        setPreferencesDraft(undefined);
+        setScreen(pendingScreen);
+        setError("");
+        return null;
+      }}>
+      <p>Leave Settings without saving the changes you made?</p>
+    </ActionDialog>}
   </main>;
 }

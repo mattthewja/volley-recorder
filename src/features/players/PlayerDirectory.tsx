@@ -5,6 +5,7 @@ import type { Player, RosterDetails, RosterField, Season } from "../../model/ros
 import { defaultSourceId, eligibleSources, rosterFields } from "./rosterCopy";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
+import { Jersey } from "../../ui/Jersey";
 import { PlayerProfileFields, readPlayerProfile } from "./PlayerDetails";
 
 type PlayerContext = {
@@ -14,9 +15,11 @@ type PlayerContext = {
   onChange: (change: DirectoryChange) => Promise<boolean>;
 };
 
-export function PlayerDirectory({ overview, busy, onOpen, onCreated }: Pick<PlayerContext, "overview" | "busy"> & {
+export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, onManageRoles }: Pick<PlayerContext, "overview" | "busy"> & {
   onOpen: (playerId: number) => void;
   onCreated: (playerId: number) => void;
+  onRoles: () => void;
+  onManageRoles: () => void;
 }) {
   const [create, setCreate] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -26,6 +29,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated }: Pick<Play
     <h2 id="players-heading">Players</h2>
     <div className="toolbar">
       <button disabled={busy} onClick={() => setCreate(true)}>New player…</button>
+      <button disabled={busy} onClick={onRoles}>Manage roles</button>
       <label className="inline">
         <input type="checkbox" checked={showArchived} disabled={busy} onChange={(event) => setShowArchived(event.target.checked)} />
         Show archived players
@@ -39,7 +43,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated }: Pick<Play
     </ul>
     {create && <CreateRecordDialog title="New player" onClose={() => setCreate(false)} onCreated={onCreated}
       onCreate={(fields) => desktop.setup({ kind: "player", profile: readPlayerProfile(fields) })}>
-      <PlayerProfileFields roles={overview.roles} />
+      <PlayerProfileFields roles={overview.roles} onManageRoles={onManageRoles} />
     </CreateRecordDialog>}
   </section>;
 }
@@ -129,7 +133,8 @@ function CopyDetails({ player, target, current, sources, busy, onChange, onClose
                 setFields((previous) => checked ? [...previous, id] : previous.filter((field) => field !== id));
               }} />{label}
           </label></th>
-          <td>{current?.[id] ?? "—"}</td><td>{source.details[id] ?? "No value"}</td>
+          <td>{id === "jersey" && current?.jersey ? <Jersey number={current.jersey} /> : current?.[id] ?? "—"}</td>
+          <td>{id === "jersey" && source.details.jersey ? <Jersey number={source.details.jersey} /> : source.details[id] ?? "No value"}</td>
         </tr>)}</tbody>
       </table>
     </>}

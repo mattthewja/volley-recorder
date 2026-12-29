@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { EntryHistory, SetRecording } from "../../model/recording";
+import { Jersey } from "../../ui/Jersey";
 import { selectedHistory, selectedSets, summarizeMatch, toggleSet, type ReviewPlayer, type SetSelection } from "./reviewStats";
 import { displayStat, metricDisplay } from "../../statistics/statDisplay";
 import { actions, playerMetrics, statGroups, sumCounts, type Counts, type Participation } from "../../statistics/stats";
@@ -134,9 +135,13 @@ function ReviewTable({ label, columns, players, team, showParticipation }: {
       <tbody>
         {rows.map((row) => <tr key={row.id}>
           <th scope="row">
-            {[row.name, row.jersey && `#${row.jersey}`,
-              rows.some((other) => other.id !== row.id && other.name === row.name) && `Player ${row.id}`].filter(Boolean).join(" · ")}
-            {row.position && <small className="table-player-position">{row.position}</small>}
+            <span className="player-jersey-label">
+              {row.jersey && <Jersey number={row.jersey} />}
+              <span>
+                {row.name}{rows.some((other) => other.id !== row.id && other.name === row.name) && ` · Player ${row.id}`}
+                {row.position && <small className="table-player-position">{row.position}</small>}
+              </span>
+            </span>
           </th>
           {showParticipation && <td>{participantLabel[row.participation ?? "unknown"]}</td>}
           {columns.map(({ id, format }, index) => <td key={id} className="numeric-cell">{displayStat(row.cells[index], format)}</td>)}

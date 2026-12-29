@@ -2,6 +2,7 @@ import type { FormEvent } from "react";
 import type { DirectoryChange } from "../../desktop/contracts";
 import type { Player, PlayerProfile, Role, RosterDetails, Season, SeasonMembership } from "../../model/roster";
 import { RoleSelect } from "../../ui/RoleSelect";
+import { Jersey, JerseyInput } from "../../ui/Jersey";
 import { rosterFields } from "./rosterCopy";
 
 type Details = { player: Player; season?: Season; membership?: SeasonMembership };
@@ -13,14 +14,16 @@ const profileFields = [
   ["preferred_position", "Preferred position"],
 ] as const;
 
-export function PlayerProfileFields({ profile, roles }: { profile?: PlayerProfile; roles: Role[] }) {
+export function PlayerProfileFields({ profile, roles, onManageRoles }: {
+  profile?: PlayerProfile; roles: Role[]; onManageRoles: () => void;
+}) {
   return <>{profileFields.map(([field, label]) => {
     const required = field === "first_name";
     return <label key={field}>{required ? label : `${label} (optional)`}
       {field === "preferred_position" ? <RoleSelect roles={roles} name={field} current={profile?.[field]} /> :
         <input name={field} defaultValue={profile?.[field] ?? ""} required={required} autoFocus={required} />}
     </label>;
-  })}</>;
+  })}<div><button type="button" onClick={onManageRoles}>Manage roles…</button></div></>;
 }
 
 export function readPlayerProfile(fields: FormData): PlayerProfile {
@@ -62,17 +65,20 @@ export function PlayerSummary({ player, players, season, membership, busy, onEdi
     {season && <section>
       <h3>{season.name}</h3>
       {membership ? <dl className="detail-grid">{rosterFields.map(([id, label]) =>
-        <div key={id}><dt>{label}</dt><dd>{membership.details[id] ?? "—"}</dd></div>,
+        <div key={id}><dt>{label}</dt><dd>
+          {id === "jersey" && membership.details.jersey ? <Jersey number={membership.details.jersey} /> : membership.details[id] ?? "—"}
+        </dd></div>,
       )}</dl> : <p>Not on this season roster</p>}
     </section>}
   </section>;
 }
 
-export function PlayerEditor({ player, season, membership, roles, busy, onSave, onCancel }: Details & {
+export function PlayerEditor({ player, season, membership, roles, busy, onSave, onCancel, onManageRoles }: Details & {
   roles: Role[];
   busy: boolean;
   onSave: (change: DirectoryChange) => Promise<boolean>;
   onCancel: () => void;
+  onManageRoles: () => void;
 }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,15 +99,17 @@ export function PlayerEditor({ player, season, membership, roles, busy, onSave, 
     <form onSubmit={(event) => void submit(event)}>
       <fieldset disabled={busy}>
         <legend>Player profile</legend>
-        <PlayerProfileFields profile={player} roles={roles} />
+        <PlayerProfileFields profile={player} roles={roles} onManageRoles={onManageRoles} />
         <label>General notes <textarea name="notes" rows={3} defaultValue={player.notes} /></label>
       </fieldset>
       {membership && season && <fieldset disabled={busy}>
         <legend>Season details · {season.name}</legend>
         {rosterFields.map(([id, label]) => <label key={id}>{label}
           {id === "position" || id === "team_role" ? <RoleSelect name={id} roles={roles} current={membership.details[id]} /> :
-            <input name={id} defaultValue={membership.details[id] ?? ""} />}
+            id === "jersey" ? <JerseyInput name={id} defaultValue={membership.details[id] ?? ""} /> :
+              <input name={id} defaultValue={membership.details[id] ?? ""} />}
         </label>)}
+        <div><button type="button" onClick={onManageRoles}>Manage roles…</button></div>
       </fieldset>}
       <div className="toolbar">
         <button className="primary" disabled={busy}>Save changes</button>

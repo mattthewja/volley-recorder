@@ -25,9 +25,10 @@ type Props = {
   onOpen: (matchId: number, setId?: number) => Promise<void>;
   onRemove: (removal: RecordRemoval) => Promise<string | null>;
   onChange: (change: DirectoryChange) => Promise<boolean>;
+  onManageRoles: () => void;
 };
 
-export function MatchesPage({ overview, season, busy, run, reload, onSeason, onEditSeason, onPlayerSummary, onEditPlayer, onOpen, onRemove, onChange }: Props) {
+export function MatchesPage({ overview, season, busy, run, reload, onSeason, onEditSeason, onPlayerSummary, onEditPlayer, onOpen, onRemove, onChange, onManageRoles }: Props) {
   const [create, setCreate] = useState<"season" | "player" | "match" | "existing" | "copy">();
   const [added, setAdded] = useState<number>();
   const roster = overview.memberships.filter(({ season_id }) => season_id === season?.id);
@@ -112,7 +113,7 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
     {create === "player" && season && <CreateRecordDialog title={`New player · ${season.name}`} onClose={() => setCreate(undefined)}
       onCreate={(fields) => desktop.setup({ kind: "player", season_id: season.id, profile: readPlayerProfile(fields) })}
       onCreated={() => void run(async () => { await reload(); })}>
-      <PlayerProfileFields roles={overview.roles} />
+      <PlayerProfileFields roles={overview.roles} onManageRoles={onManageRoles} />
     </CreateRecordDialog>}
     {create === "existing" && season && <ActionDialog title={`Add existing players · ${season.name}`}
       submitLabel="Add selected players" disabled={!available.length} onClose={() => setCreate(undefined)}

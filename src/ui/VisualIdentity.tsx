@@ -8,11 +8,20 @@ export function CourtMark() {
   </svg>;
 }
 
-const icons: Record<"record" | "raw" | "review" | "back", ReactNode> = {
+const icons: Record<"record" | "raw" | "review" | "back" | "matches" | "players" | "settings", ReactNode> = {
   record: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></>,
   raw: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 10h16M4 15h16M10 10v10" /></>,
   review: <><path d="M4 19h16M7 15v-4m5 4V6m5 9V9" /></>,
   back: <path d="m14 6-6 6 6 6M8 12h12" />,
+  matches: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 5v14M8 5v14m8-14v14" /></>,
+  players: <>
+    <circle cx="9" cy="8" r="3" /><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2" />
+  </>,
+  settings: <>
+    <path d="M10 3h4l.5 2.5 2 .9 2.2-1.4 2.8 2.8-1.4 2.2.9 2 2.5.5v4l-2.5.5-.9 2 1.4 2.2-2.8 2.8-2.2-1.4-2 .9-.5 2.5h-4l-.5-2.5-2-.9-2.2 1.4L2.5 21l1.4-2.2-.9-2-2.5-.5v-4l2.5-.5.9-2-1.4-2.2L5.3 5l2.2 1.4 2-.9z"
+      transform="translate(2 0) scale(.83)" />
+    <circle cx="12" cy="12" r="3" />
+  </>,
 };
 
 export function ViewIcon({ name }: { name: keyof typeof icons }) {

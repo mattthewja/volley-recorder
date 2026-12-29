@@ -29,6 +29,11 @@
   --radius: 0.85rem;
   --control-radius: 0.5rem;
   --shadow: 0 6px 16px #1028250a;
+  --control-motion: 150ms;
+  --selection-motion: 260ms;
+  --selection-easing: cubic-bezier(0.2, 0.7, 0.25, 1);
+  --press-scale: 0.96;
+  --hover-shift: -1px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -36,6 +41,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-interface-size="small"] { font-size: 90%; }
 :root[data-interface-size="large"] { font-size: 115%; }
+:root[data-animations="false"] { --control-motion: 0ms; --selection-motion: 0ms; --press-scale: 1; --hover-shift: 0px; }
 :root[data-animations="false"] :is(.chart-bar, .chart-reference, .chart-band, .chart-value-marker) { transition: none; }
 body { margin: 0; background: var(--canvas); color: var(--text); }
 main { max-width: 86rem; margin: auto; padding: clamp(0.85rem, 2.35vw, 2rem) clamp(0.85rem, 2.35vw, 2rem) 2rem; }
@@ -59,9 +65,19 @@ button, input:not([type="checkbox"]), select, textarea {
 }
 button, input:not([type="checkbox"]), select { min-height: 2.1rem; }
 button, input:not([type="checkbox"]), select, textarea { padding: 0.34rem 0.65rem; }
-button { font-size: 0.875rem; font-weight: 620; line-height: 1.2; }
+button {
+  font-size: 0.875rem;
+  font-weight: 620;
+  line-height: 1.2;
+  transition: background-color var(--control-motion), border-color var(--control-motion), color var(--control-motion),
+    transform var(--control-motion) var(--selection-easing);
+}
 button:not(:disabled) { cursor: pointer; }
 button:not(:disabled):hover { background: var(--subtle); border-color: var(--selected-edge); }
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled, .text-button):hover { transform: translateY(var(--hover-shift)); }
+}
+button:not(:disabled):active { transform: scale(var(--press-scale)); }
 button:disabled { opacity: 0.58; }
 button[aria-pressed="true"], button[aria-current="page"], button[aria-selected="true"] {
   background: var(--selected);
@@ -98,8 +114,38 @@ button.destructive { color: var(--danger); }
 .app-brand { display: flex; align-items: center; gap: 0.65rem; }
 .app-brand h1 { font-size: clamp(1.25rem, 2.1vw, 1.65rem); }
 .court-mark { width: 2.55rem; height: 2.55rem; color: #c4ead7; }
-.app-nav { display: flex; align-items: center; gap: 0.2rem; flex-wrap: wrap; padding: 0.25rem; border: 1px solid var(--edge); background: var(--surface); border-radius: 0.75rem; }
-.app-nav button:not([aria-pressed="true"]) { border-color: transparent; }
+.app-nav {
+  --nav-pad: 0.25rem;
+  --nav-gap: 0.2rem;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--nav-gap);
+  padding: var(--nav-pad);
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  border-radius: 0.75rem;
+}
+.app-nav::before {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  inset: var(--nav-pad) auto var(--nav-pad) var(--nav-pad);
+  width: calc((100% - 2 * var(--nav-pad) - 2 * var(--nav-gap)) / 3);
+  border: 1px solid var(--selected-edge);
+  border-radius: var(--control-radius);
+  background: var(--selected);
+  transform: translateX(var(--nav-offset, 0px));
+  transition: transform var(--selection-motion) var(--selection-easing);
+}
+.app-nav[data-active="players"] { --nav-offset: calc(100% + var(--nav-gap)); }
+.app-nav[data-active="settings"] { --nav-offset: calc(200% + 2 * var(--nav-gap)); }
+.app-nav button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; border-color: transparent; background: transparent; }
+.app-nav button:not(:disabled):hover { border-color: transparent; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.settings-entry { min-inline-size: 2.5rem; }
+.settings-entry .view-icon { inline-size: 1.3rem; block-size: 1.3rem; }
 .season-hero {
   position: relative;
   overflow: hidden;
@@ -146,9 +192,23 @@ button.destructive { color: var(--danger); }
 .outcome-label { display: inline-block; padding: 0.3rem 0.5rem; background: var(--surface); border-radius: var(--control-radius); font-weight: 650; }
 .score-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
 .dialog-picker { display: grid; gap: 0.3rem; max-height: 45vh; overflow-y: auto; }
+.settings-heading { margin-block-end: 1rem; }
+.settings-heading p { color: var(--muted); margin-block-start: 0.25rem; }
+.settings-layout { display: grid; grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr); gap: 0.85rem; align-items: start; }
+.settings-nav { display: grid; gap: 0.35rem; }
+.settings-nav button { text-align: start; }
+.settings-nav button[aria-current="page"] { background: var(--subtle); border-color: var(--accent); font-weight: 700; }
+.settings-content > :not([hidden]) > h3 { margin-block-end: 0.55rem; }
 .preferences-form { display: grid; gap: 0.65rem; margin-top: 0.75rem; }
-.role-list { list-style: none; }
+.player-roles-page, .player-roles-dialog { max-inline-size: 42rem; }
+.player-roles-dialog { width: min(42rem, calc(100% - 1.5rem)); }
+.player-roles-page > header, .player-roles-dialog > header { margin-block: 0.8rem 0.35rem; }
+.role-list { list-style: none; margin-block-start: 0.55rem; }
 .role-list li { padding: 0.38rem 0; border-bottom: 1px solid var(--edge); }
+@media (max-width: 40rem) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav { display: flex; flex-wrap: wrap; }
+}
 .match-card-meta { color: var(--muted); font-size: 0.82rem; margin-block: 0.22rem 0.55rem; }
 .roster-view { margin-top: 0.65rem; }
 .season-content:has([data-roster-view="statistics"]) { grid-template-columns: minmax(0, 1fr); }
@@ -191,7 +251,32 @@ button.destructive { color: var(--danger); }
 .player-list button { display: flex; align-items: center; gap: 0.45rem; text-align: left; padding: 0.19rem 0.3rem; min-height: 2.3rem; }
 .player-list button:not([aria-pressed="true"]) { border-color: transparent; background: var(--subtle); }
 .player-list button:not([aria-pressed="true"]):hover { border-color: var(--selected-edge); }
-.jersey-chip { flex: 0 0 1.8rem; display: grid; place-items: center; height: 1.65rem; border-radius: 0.35rem; background: var(--surface); border: 1px solid var(--edge); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.jersey {
+  display: inline-block;
+  inline-size: 2.15rem;
+  block-size: 1.8rem;
+  flex: none;
+  vertical-align: middle;
+  color: var(--accent);
+}
+.jersey path { fill: var(--selected); stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.jersey text { fill: var(--text); text-anchor: middle; font-size: 13px; font-weight: 740; font-variant-numeric: tabular-nums; }
+.jersey-entry { position: relative; display: inline-grid; width: 4.1rem; height: 3.42rem; vertical-align: middle; }
+.jersey-entry .jersey { inline-size: 100%; block-size: 100%; }
+.jersey-entry input:not([type]) {
+  position: absolute;
+  inset: 34% 28% 15%;
+  width: 44%;
+  min-height: 0;
+  padding: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+  background: var(--surface);
+  border-color: var(--selected-edge);
+}
+.player-jersey-label { display: inline-flex; align-items: center; gap: 0.3rem; }
 .player-picker-name { min-width: 0; overflow-wrap: anywhere; }
 .player-picker-name small { display: block; font-size: 0.71rem; font-weight: 520; line-height: 1.1; margin-top: 0.1rem; }
 .entry-panel { container-type: inline-size; }
@@ -257,13 +342,16 @@ dialog {
   box-shadow: 0 1.1rem 4rem #071c2466;
 }
 dialog::backdrop { background: #11252399; }
+dialog[open] { animation: dialog-arrive var(--control-motion) var(--selection-easing); }
+@keyframes dialog-arrive {
+  from { opacity: 0; transform: scale(0.98) translateY(0.2rem); }
+}
 dialog h2 { margin-bottom: 0.7rem; }
 dialog .toolbar { margin-block: 0.55rem 0.2rem; }
 dialog label.inline { white-space: normal; }
 .dialog-fields { display: grid; gap: 0.55rem; margin: 0; padding: 0; border: 0; }
 .dialog-fields[hidden] { display: none; }
 .match-roster-dialog { width: min(46rem, calc(100% - 1.5rem)); }
-.match-roster-dialog td input:not([type="checkbox"]) { width: 10ch; }
 .bulk-roster-dialog { width: min(74rem, calc(100% - 1.5rem)); }
 .bulk-roster-grid { max-height: 55vh; }
 .bulk-roster-grid select { max-width: 16rem; }
@@ -311,6 +399,7 @@ dialog label.inline { white-space: normal; }
 .match-trend polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
 .match-trend circle { fill: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
+  :root { --control-motion: 0ms; --selection-motion: 0ms; --press-scale: 1; --hover-shift: 0px; }
   .chart-bar, .chart-reference, .chart-band, .chart-value-marker { transition: none; }
 }
 @media (max-width: 62rem) {

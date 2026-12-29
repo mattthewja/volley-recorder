@@ -83,12 +83,26 @@ statistics table. The statistics view shares the player report filters
 and keeps each player visible while its wider columns scroll.
 
 ## Settings / file operations
-**Settings** contains theme (system, light, or dark), interface size, view
-animation, feedback sounds, keybindings, and role management. Match-view
-transitions honor the operating system's reduced-motion setting.
+Open **Settings** with the gear in the workspace navigation. Its **Graphics
+& audio** section contains theme (system, light, or dark), interface size,
+view animation, and feedback sounds. **Shortcuts** contains action
+keybindings. Switching sections preserves drafts; leaving Settings with
+unsaved changes asks before discarding them. Graphics & audio preferences
+preview as they change, and discarding restores the saved appearance and
+feedback behavior.
+
+**Players → Manage roles** is the main entry to the shared role editor.
+Settings links to the same editor. New player and Edit details can open it
+and return without losing unfinished changes.
 Future file operations use native dialogs. Restore will show what it
 replaces and ask for confirmation. Excel export is a report, not a restore
 mechanism.
+
+Workspace navigation combines icons and labels, with a moving highlight
+for the active workspace. Controls give brief hover and press feedback.
+Motion follows both the app's motion option and the system's reduced-motion
+setting. Show player jersey numbers in a consistent jersey silhouette in
+rosters, recording, review, and jersey number fields.
 
 ## Optional match results
 
