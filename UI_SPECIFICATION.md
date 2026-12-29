@@ -36,11 +36,14 @@ Set notes | player notes | rotation totals / manual entry | Undo / Redo | Comple
 - Grid raw counts editable, derived totals visually differentiated; attack matrix accessible for correction. Commit nonnegative integers; cancel invalid edits; support clear reset to 0 explicitly. Do not edit derived totals directly.
 - Optional scoreboard separate from player recording. Explicit Our point / Opponent point. Use a labeled show/hide control for the manual rotation table. Unknown score/rotation is allowed; recording a point must not change rotation tallies.
 - Optional starting lineup and simple replacements, players without lineup remain selectable. Participation played/DNP/unknown.
-- Record shows an overhead half-court by default, with six labeled positions,
-  court markings, and a bench. Select a named circle or a bench player to
-  record. **Edit lineup** changes court placements with select-and-place;
-  **Save starting lineup** records a separate starting snapshot. Each
-  current move saves immediately and is visible in **Lineup history**.
+- Record shows an overhead half-court by default, with six numbered positions,
+  court markings, and a bench. Court and bench share circular cards with the
+  player's name and jersey inside and a position label along the edge.
+  Click to select for recording. **Edit lineup** supports drag-and-drop and
+  select-and-place. **Alt+drag** moves a player without entering edit mode.
+  **Rotate** advances all six court positions clockwise, including vacancies.
+  **Save starting lineup** records a separate snapshot. Current moves and
+  rotations save immediately and appear in **Lineup history**.
 - Edit match availability from Recorder. Adding a player makes them
   available to the open set and new sets. Mark a removed player with prior
   set data as off roster: direct corrections remain available, but new
@@ -99,6 +102,10 @@ feedback behavior.
 **Players → Manage roles** is the main entry to the shared role editor.
 Settings links to the same editor. New player and Edit details can open it
 and return without losing unfinished changes.
+Roles may have a short name for compact placement. Show the full name with
+ellipsis when no short name is set and space runs out. Role names and
+nonblank short names must each be unique, ignoring case. A duplicate
+shows an informational dialog and leaves the edit form intact.
 Future file operations use native dialogs. Restore will show what it
 replaces and ask for confirmation. Excel export is a report, not a restore
 mechanism.

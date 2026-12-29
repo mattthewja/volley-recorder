@@ -58,7 +58,7 @@ with that identifier share the same data. Keep synthetic trial data separate
 from real records by passing `--config` with a JSON config file containing
 `{"identifier":"app.volleyrecorder.trial"}` to the Tauri CLI.
 
-The current source build uses schema v10 and upgrades dated databases in place.
+The current source build uses schema v11 and upgrades dated databases in place.
 Older counts do not get synthetic history. Existing player names are kept
 intact in the first-name field for later editing. Earlier test databases
 containing undated seasons remain untouched and show a reset message on open.
@@ -112,14 +112,22 @@ Record findings in the [end-user validation checklist](END_USER_VALIDATION.md).
 
 1. Open **Record** for a set. Its court starts empty, with available players
    on the bench. Select a bench or court player to record as usual.
-2. Choose **Edit lineup**, select a player, then select a court position.
-   Selecting an occupied position moves the outgoing player to the bench
-   or swaps two on-court players. Each move saves as you make it. Choose
-   **Done** to return to recording.
+2. Choose **Edit lineup**, then drag a player or select a player and a
+   destination. An occupied position swaps the players. Drop a court player
+   on the bench to move them off court, or on a bench player to swap them.
+   Each move saves immediately. Choose **Done** to return to
+   recording, or use **Alt+drag** to move a player without entering edit mode.
 3. Use **Save starting lineup** to keep a separate snapshot. Changes to the
    current court do not rewrite it. Expand **Lineup history** for saved moves.
 4. Add another set to start empty again, or copy the previous set's lineup.
    **Hide court** keeps the roster list available.
+5. Use **Rotate** to advance the court clockwise, including vacant
+   positions. The bench and the selected player stay the same.
+
+Court and bench cards show the player's name, jersey, and position. Set
+optional position abbreviations in **Players → Manage roles**. Without an
+abbreviation, the card uses the full name and shortens it visually if it
+doesn't fit.
 
 ### Try set management
 

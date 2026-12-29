@@ -301,6 +301,11 @@ cover these decisions:
   same editor, and player creation and editing can open it without dropping
   their drafts. A renamed selected role follows its new label; a removed
   choice keeps its last selected label.
+- A role may have an optional short name. The default position abbreviations
+  are S (Setter), OH (Outside hitter), OPP (Opposite hitter), MB (Middle
+  blocker), and L (Libero). Full names and nonblank short names must each
+  be unique, ignoring case. A duplicate attempt is rejected and explained
+  in a dialog without clearing the draft.
 - Use motion to show control feedback and the active workspace. Follow both
   the app's motion preference and the system's reduced-motion preference.
 - Display jersey numbers inside a jersey silhouette, including in editable
@@ -313,6 +318,9 @@ cover these decisions:
   selected-player highlight. Hiding the court leaves roster-based recording
   available. Clicking an available player, on court or on the bench,
   selects them without moving them or changing participation.
+- Court and bench players use the same card: jersey and name inside, with
+  a role label at the edge. Court positions keep their numbers. An omitted
+  short role name falls back to the full name with overflow ellipsis.
 - A set's current lineup allows vacancies. A new set starts empty and may
   copy the previous set's final positions, skipping unavailable players.
   **Save starting lineup** captures a separate snapshot; a later

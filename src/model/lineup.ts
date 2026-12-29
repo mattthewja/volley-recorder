@@ -7,7 +7,7 @@ export type SetLineup = {
   previous: { set_number: number; positions: CourtPositions } | null;
   history: {
     id: number;
-    kind: "current" | "starting" | "copy" | "availability";
+    kind: "current" | "starting" | "copy" | "availability" | "rotate";
     saved_at: string;
     positions: CourtPositions;
   }[];
@@ -15,4 +15,4 @@ export type SetLineup = {
 
 export type LineupEdit =
   | { kind: "current" | "starting"; positions: CourtPositions }
-  | { kind: "copy_previous" };
+  | { kind: "copy_previous" | "rotate" };

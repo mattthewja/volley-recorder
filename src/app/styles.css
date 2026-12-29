@@ -205,6 +205,7 @@ button.destructive { color: var(--danger); }
 .player-roles-page > header, .player-roles-dialog > header { margin-block: 0.8rem 0.35rem; }
 .role-list { list-style: none; margin-block-start: 0.55rem; }
 .role-list li { padding: 0.38rem 0; border-bottom: 1px solid var(--edge); }
+.role-short-name { margin-inline-start: 0.4rem; padding: 0.12rem 0.3rem; background: var(--subtle); border-radius: 0.3rem; }
 @media (max-width: 40rem) {
   .settings-layout { grid-template-columns: minmax(0, 1fr); }
   .settings-nav { display: flex; flex-wrap: wrap; }
@@ -282,23 +283,33 @@ button.destructive { color: var(--danger); }
   pointer-events: none;
 }
 .court-floor[data-editing] { outline: 2px solid var(--accent); outline-offset: 2px; }
-.court-position {
+.lineup-card {
   position: relative;
-  display: grid;
-  place-items: center;
-  inline-size: min(100%, 4.65rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.02rem;
+  inline-size: min(100%, 5.15rem);
   aspect-ratio: 1;
-  padding: 0.27rem;
+  padding: 0.18rem 0.35rem 0.92rem;
+  background: var(--surface);
   border: 2px solid var(--selected-edge);
   border-radius: 50%;
   font-size: 0.76rem;
+  text-align: center;
+  user-select: none;
 }
-.court-position[aria-pressed="true"] {
+.lineup-card .jersey { inline-size: 1.46rem; block-size: 1.24rem; }
+.lineup-card[aria-pressed="true"] {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.court-position:focus-visible { outline: 2px dashed var(--focus); outline-offset: 3px; }
-.court-position[data-vacant="true"] { border-style: dashed; background: var(--subtle); }
+.lineup-card:focus-visible { outline: 2px dashed var(--focus); outline-offset: 3px; }
+.lineup-card[data-drop-active="true"] { outline: 2px dashed var(--accent); outline-offset: 3px; background: var(--selected); opacity: 1; }
+[data-lineup-editing] .lineup-card[data-lineup-player]:not(:disabled) { cursor: grab; touch-action: none; }
+[data-lineup-editing] .lineup-card[data-lineup-player]:active { cursor: grabbing; }
+.court-position[data-vacant="true"] { border-style: dashed; background: var(--subtle); padding-block: 0.25rem; }
 .court-position[data-vacant="true"]:not(:disabled):hover { background: var(--selected); }
 .court-slot-number {
   position: absolute;
@@ -311,12 +322,35 @@ button.destructive { color: var(--danger); }
   font-size: 0.64rem;
   line-height: 1.12rem;
 }
-.court-player-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.court-player-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.court-player-role {
+  position: absolute;
+  bottom: 0.05rem;
+  max-inline-size: 94%;
+  overflow: hidden;
+  padding: 0.12rem 0.32rem;
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: var(--subtle);
+  color: var(--text);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .court-vacant { font-size: 1.4rem; font-weight: 450; color: var(--muted); }
-.court-bench { margin-block-start: 0.55rem; }
+.court-bench { margin-block-start: 0.45rem; padding: 0.35rem; border: 1px dashed transparent; border-radius: var(--control-radius); }
+.court-bench[data-drop-active="true"] { border-color: var(--accent); background: var(--selected); }
 .court-bench h3 { font-size: 0.93rem; margin-block-end: 0.35rem; }
-.court-bench-players { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.court-bench-players button { font-size: 0.76rem; min-height: 1.7rem; overflow-wrap: anywhere; text-align: start; }
+.court-bench-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 0.35rem; justify-items: center; }
+.lineup-drag-preview {
+  position: fixed;
+  z-index: 10;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 4px 12px #10282565;
+  pointer-events: none;
+}
 .lineup-history { margin-block-start: 0.65rem; }
 .lineup-history summary { cursor: pointer; font-size: 0.84rem; }
 .lineup-history ol { padding-inline-start: 1.15rem; font-size: 0.81rem; margin-block-end: 0; }

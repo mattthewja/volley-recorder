@@ -221,3 +221,9 @@ one transaction. Roster changes append a vacancy when an assigned player
 becomes unavailable. Court changes do not create statistical observations
 or alter existing ones; an available bench player without a set row is
 included in Record and gets a row when an actual edit requires it.
+
+[`011_role_abbreviations_and_rotation.sql`](src-tauri/migrations/011_role_abbreviations_and_rotation.sql)
+adds optional unique role abbreviations and marks rotation snapshots.
+Rotate derives the new positions from the persisted lineup after checking
+the revision. The card resolves abbreviations against the match position
+label without changing the match snapshot.

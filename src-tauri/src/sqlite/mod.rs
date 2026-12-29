@@ -295,7 +295,7 @@ impl Store {
         conn.pragma_update(None, "synchronous", "FULL")?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        const MIGRATIONS: [&str; 10] = [
+        const MIGRATIONS: [&str; 11] = [
             include_str!("../../migrations/001_recorder.sql"),
             include_str!("../../migrations/002_set_workspace.sql"),
             include_str!("../../migrations/003_player_directory.sql"),
@@ -306,6 +306,7 @@ impl Store {
             include_str!("../../migrations/008_results_and_preferences.sql"),
             include_str!("../../migrations/009_season_match_numbers.sql"),
             include_str!("../../migrations/010_set_lineups.sql"),
+            include_str!("../../migrations/011_role_abbreviations_and_rotation.sql"),
         ];
         let version = usize::try_from(version)?;
         if version > MIGRATIONS.len() {
@@ -1246,6 +1247,7 @@ mod tests {
             .change_role(RoleChange::Rename {
                 id: role,
                 name: "Lead setter".into(),
+                short_name: Some("S".into()),
             })
             .unwrap();
         assert_eq!(
@@ -1294,6 +1296,73 @@ mod tests {
         assert_eq!(preferences["interface_size"], "large");
         assert_eq!(preferences["animations"], false);
         assert_eq!(preferences["sounds"], true);
+    }
+
+    #[test]
+    fn short_role_names_have_defaults_and_both_role_fields_reject_duplicates() {
+        let mut store = Store::open(Path::new(":memory:")).unwrap();
+        const SHORT_NAME: &str = "SELECT short_name FROM roles WHERE name = ?";
+        for (name, expected) in [
+            ("Setter", "S"),
+            ("Outside hitter", "OH"),
+            ("Opposite hitter", "OPP"),
+            ("Middle blocker", "MB"),
+            ("Libero", "L"),
+        ] {
+            let short: String = store
+                .0
+                .query_row(SHORT_NAME, [name], |row| row.get(0))
+                .unwrap();
+            assert_eq!(short, expected);
+        }
+
+        let error = store
+            .change_role(RoleChange::Add {
+                name: " setter ".into(),
+                short_name: Some(" oh ".into()),
+            })
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("role name “setter”"));
+        assert!(error.contains("short name “oh”"));
+        store
+            .change_role(RoleChange::Add {
+                name: "Defensive utility".into(),
+                short_name: Some(" DU ".into()),
+            })
+            .unwrap();
+        let id = store
+            .0
+            .query_row(
+                "SELECT id FROM roles WHERE name = 'Defensive utility'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(store
+            .change_role(RoleChange::Rename {
+                id,
+                name: "Utility defender".into(),
+                short_name: Some("mb".into()),
+            })
+            .is_err());
+        let short: String = store
+            .0
+            .query_row(SHORT_NAME, ["Defensive utility"], |row| row.get(0))
+            .unwrap();
+        assert_eq!(short, "DU");
+        store
+            .change_role(RoleChange::Rename {
+                id,
+                name: "Utility defender".into(),
+                short_name: Some("   ".into()),
+            })
+            .unwrap();
+        let short: Option<String> = store
+            .0
+            .query_row(SHORT_NAME, ["Utility defender"], |row| row.get(0))
+            .unwrap();
+        assert!(short.is_none());
     }
 
     #[test]
@@ -1559,6 +1628,53 @@ mod tests {
                 .count("ace"),
             1
         );
+    }
+
+    #[test]
+    fn clockwise_rotation_moves_vacancies_without_changing_starting_lineup_or_stats() {
+        use super::lineups::LineupEdit;
+
+        let mut store = Store::open(Path::new(":memory:")).unwrap();
+        let (set_id, player) = sample_set(&mut store);
+        let match_id = find_set(&store.0, set_id).unwrap().match_id;
+        let positions = [Some(player), None, None, None, None, None];
+        let current = store
+            .change_lineup(LineupChange {
+                set_id,
+                revision: 0,
+                edit: LineupEdit::Current { positions },
+            })
+            .unwrap();
+        let starting = store
+            .change_lineup(LineupChange {
+                set_id,
+                revision: current.revision,
+                edit: LineupEdit::Starting { positions },
+            })
+            .unwrap();
+        action(&mut store, set_id, player, "ace");
+        let rotated = store
+            .change_lineup(LineupChange {
+                set_id,
+                revision: starting.revision,
+                edit: LineupEdit::Rotate,
+            })
+            .unwrap();
+        assert_eq!(
+            rotated.current,
+            [None, None, None, None, None, Some(player)]
+        );
+        assert_eq!(rotated.starting, Some(positions));
+        assert_eq!(
+            serde_json::to_value(&rotated.history[0]).unwrap()["kind"],
+            "rotate"
+        );
+        let opened = store
+            .open_recording(match_id, Some(set_id))
+            .unwrap()
+            .unwrap();
+        assert_eq!(opened.lineup.current, rotated.current);
+        assert_eq!(opened.recording.players[0].stats.count("ace"), 1);
     }
 
     #[test]
@@ -2195,12 +2311,12 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("volley.sqlite3");
         let future = Connection::open(&path).unwrap();
-        future.pragma_update(None, "user_version", 11).unwrap();
+        future.pragma_update(None, "user_version", 12).unwrap();
         assert!(Store::open(&path).is_err());
         let version: i64 = future
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 11);
+        assert_eq!(version, 12);
     }
 
     #[test]

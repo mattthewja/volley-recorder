@@ -357,10 +357,12 @@ into the player summary. No schema change was needed.
       preview smoke run covering empty court, keyboard placement, recording
       from bench and court, replacements, separate starting snapshots,
       copying a lineup, roster changes, and restart.
-- [ ] [Explicit rotation and position changes](https://github.com/mattthewja/volley-recorder/issues/14)
+- [x] [Explicit rotation and position changes](https://github.com/mattthewja/volley-recorder/issues/14)
       and [court/bench replacements](https://github.com/mattthewja/volley-recorder/issues/15).
-      Build on select-and-place with the dedicated rotation, drag shortcuts,
-      and independent lineup undo.
+      Verified 27 Rust tests, 19 TypeScript tests, and an isolated Windows
+      v10-to-v11 smoke run covering drag, Alt+drag, clockwise rotation,
+      shared cards, role label fallback, duplicate dialogs, and restart.
+- [ ] Add independent lineup undo without touching recorded stats.
 
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.

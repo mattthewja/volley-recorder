@@ -197,7 +197,7 @@ export function MatchWorkspace({ match, initial, overview, histories, busy, erro
             aria-labelledby={active ? `set-tab-${active.set.id}` : undefined} inert={busy}>
             {active ? <Recorder key={active.set.id} setId={active.set.id} view={view === "raw" ? "raw" : "record"}
                initial={active.recording} shortcuts={overview.shortcuts} history={histories.get(active.set.id)!}
-               lineup={active.lineup} players={overview.players}
+               lineup={active.lineup} players={overview.players} matchRoster={members} roles={overview.roles}
                onLineupEdit={(edit) => changeSet(async () => {
                  const id = active.set.id;
                  const lineup = await desktop.changeLineup(id, active.lineup.revision, edit);

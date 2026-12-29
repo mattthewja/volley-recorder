@@ -3,7 +3,7 @@ import { desktop } from "../../desktop/client";
 import type { SaveEditRequest } from "../../desktop/contracts";
 import type { Recording, Shortcuts } from "../../model/recording";
 import type { LineupEdit, SetLineup } from "../../model/lineup";
-import type { Player } from "../../model/roster";
+import type { MatchRosterMember, Player, Role } from "../../model/roster";
 import type { CorrectionSource, History } from "./recording";
 import { actions, maxCount, statGroups, type Counter, type Participation } from "../../statistics/stats";
 import { playFeedback } from "../../ui/feedback";
@@ -16,6 +16,8 @@ type Props = {
   initial: Recording;
   lineup: SetLineup;
   players: Player[];
+  matchRoster: MatchRosterMember[];
+  roles: Role[];
   onLineupEdit: (edit: LineupEdit) => Promise<string | null>;
   shortcuts: Shortcuts;
   sounds: boolean;
@@ -26,7 +28,7 @@ type Props = {
   closeCorrection: () => void;
 };
 
-export function Recorder({ setId, view, initial, lineup, players, onLineupEdit, shortcuts, sounds, history, navigationBusy, onSaving, correction, closeCorrection }: Props) {
+export function Recorder({ setId, view, initial, lineup, players, matchRoster, roles, onLineupEdit, shortcuts, sounds, history, navigationBusy, onSaving, correction, closeCorrection }: Props) {
   const committed = useRef(initial);
   const jobs = useRef<(() => Promise<void>)[]>([]);
   const running = useRef(false);
@@ -230,7 +232,7 @@ export function Recorder({ setId, view, initial, lineup, players, onLineupEdit, 
        </dialog>}
        <div className="recorder">
          <div className="recording-players">
-         <LineupCourt lineup={lineup} players={recording.players} directory={players} selectedId={selectedId}
+         <LineupCourt lineup={lineup} players={recording.players} directory={players} matchRoster={matchRoster} roles={roles} selectedId={selectedId}
            busy={busy || navigationBusy} onSelect={setSelectedId} onEdit={onLineupEdit} />
          <aside className="player-picker panel">
           <header className="section-heading"><h2>Players</h2><span className="count-chip">{recording.players.length}</span></header>

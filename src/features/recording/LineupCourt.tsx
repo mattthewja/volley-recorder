@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { CourtPositions, LineupEdit, SetLineup } from "../../model/lineup";
 import type { SetPlayer } from "../../model/recording";
-import type { Player } from "../../model/roster";
+import type { MatchRosterMember, Player, Role } from "../../model/roster";
+import { Jersey } from "../../ui/Jersey";
+import { useLineupDrag } from "./useLineupDrag";
 
 const courtOrder = [4, 3, 2, 5, 6, 1] as const;
 const courtLocation = ["back right", "front right", "front middle", "front left", "back left", "back middle"];
@@ -10,19 +12,36 @@ const changeLabels = {
   starting: "Starting lineup saved",
   copy: "Previous lineup copied",
   availability: "Unavailable players moved off court",
+  rotate: "Rotated clockwise",
 };
 
 type Props = {
   lineup: SetLineup;
   players: SetPlayer[];
   directory: Player[];
+  matchRoster: MatchRosterMember[];
+  roles: Role[];
   selectedId: number | null;
   busy: boolean;
   onSelect: (id: number) => void;
   onEdit: (edit: LineupEdit) => Promise<string | null>;
 };
 
-export function LineupCourt({ lineup, players, directory, selectedId, busy, onSelect, onEdit }: Props) {
+type Card = { name: string; jersey: string | null; position: string | null; shortPosition: string | null };
+
+function CardFace({ card }: { card: Card }) {
+  return <>
+    <Jersey number={card.jersey} decorative />
+    <span className="court-player-name">{card.name}</span>
+    {card.position && <span className="court-player-role" title={card.position}>{card.shortPosition ?? card.position}</span>}
+  </>;
+}
+
+function cardDetails(card: Card) {
+  return [card.jersey && `Jersey ${card.jersey}`, card.position].filter(Boolean).join(" · ");
+}
+
+export function LineupCourt({ lineup, players, directory, matchRoster, roles, selectedId, busy, onSelect, onEdit }: Props) {
   const [visible, setVisible] = useState(true);
   const [editing, setEditing] = useState<"current" | "starting">();
   const [starting, setStarting] = useState<CourtPositions>();
@@ -42,6 +61,13 @@ export function LineupCourt({ lineup, players, directory, selectedId, busy, onSe
     return players.some((other) => other.id !== id && other.name === player.name)
       ? `${player.name} · Player ${id}`
       : player.name;
+  }
+
+  function cardFor(id: number): Card {
+    const member = matchRoster.find(({ player_id }) => player_id === id);
+    const position = member?.position ?? null;
+    const shortPosition = roles.find(({ name }) => name.toLowerCase() === position?.toLowerCase())?.short_name ?? null;
+    return { name: playerName(id), jersey: member?.jersey ?? null, position, shortPosition };
   }
 
   async function save(edit: LineupEdit) {
@@ -83,6 +109,17 @@ export function LineupCourt({ lineup, players, directory, selectedId, busy, onSe
     }
   }
 
+  function dropPlayer(player: number, destination: string) {
+    if (destination.startsWith("court:")) {
+      void movePlayer(player, Number(destination.slice("court:".length)));
+    } else if (positions.includes(player)) {
+      if (destination === "bench") void movePlayer(player, null);
+      else void movePlayer(Number(destination.slice("bench:".length)), positions.indexOf(player));
+    }
+  }
+
+  const drag = useLineupDrag(editing !== undefined, locked, dropPlayer);
+
   function selectOnCourt(index: number) {
     const player = positions[index];
     if (!editing) {
@@ -110,7 +147,7 @@ export function LineupCourt({ lineup, players, directory, selectedId, busy, onSe
       <button type="button" disabled={locked || editing !== undefined} aria-expanded={visible}
         aria-controls="set-court" onClick={() => setVisible(!visible)}>{visible ? "Hide court" : "Show court"}</button>
     </header>
-    <div id="set-court" hidden={!visible}>
+    <div id="set-court" hidden={!visible} data-lineup-editing={editing ?? undefined} {...drag.handlers}>
       <div className="toolbar court-tools">
         {editing === "starting" ? <>
           <button type="button" className="primary" disabled={locked} onClick={async () => {
@@ -133,38 +170,57 @@ export function LineupCourt({ lineup, players, directory, selectedId, busy, onSe
           {lineup.previous && !courtOccupied && <button type="button" disabled={locked}
             onClick={() => void save({ kind: "copy_previous" })}>Copy lineup from Set {lineup.previous.set_number}</button>}
         </>}
+        {editing !== "starting" && <button type="button" disabled={locked || !courtOccupied}
+          onClick={async () => {
+            if (await save({ kind: "rotate" })) setMoving(undefined);
+          }}>Rotate</button>}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {editing && <p className="court-instructions" role="status">
         {moving !== undefined ? `${playerName(moving)} selected. Choose a position or a bench player.` :
-          editing === "starting" ? "Editing the starting lineup. Select a player, then a position." :
-          "Select a player, then a position. Each move saves immediately."}
+          editing === "starting" ? "Drag a player or select a player, then a position. Save to keep the starting lineup." :
+          "Drag a player or select a player, then a position. Each move saves immediately."}
       </p>}
+      {!editing && <p className="court-instructions">Select a player to record. To move a player, choose Edit lineup or use Alt+drag.</p>}
       <div className="court-net" aria-hidden="true"><span>Net</span></div>
       <div className="court-floor" data-editing={editing ?? undefined} role="group" aria-label="Six court positions">
         {courtOrder.map((position) => {
           const index = position - 1;
           const player = positions[index];
-          const name = playerName(player);
-          return <button key={position} type="button" className="court-position" data-vacant={player === null}
+          const card = player === null ? null : cardFor(player);
+          const details = card ? cardDetails(card) : "";
+          return <button key={position} type="button" className="lineup-card court-position" data-vacant={player === null}
+            data-lineup-player={player ?? undefined} data-lineup-drop={`court:${index}`}
+            data-drop-active={drag.preview?.destination === `court:${index}`}
             disabled={locked || (editing ? player === null && moving === undefined : player === null)}
-            aria-label={`Position ${position}, ${courtLocation[index]}: ${name}`}
+            aria-label={`Position ${position}, ${courtLocation[index]}: ${card?.name ?? "Vacant"}${details ? ` · ${details}` : ""}`}
             aria-pressed={player !== null && (editing ? player === moving : player === selectedId)}
-            title={name} onClick={() => selectOnCourt(index)}>
+            title={card ? [card.name, details].filter(Boolean).join(" · ") : "Vacant"} onClick={() => selectOnCourt(index)}>
             <span className="court-slot-number" aria-hidden="true">{position}</span>
-            {player === null ? <span aria-hidden="true" className="court-vacant">+</span> :
-              <span className="court-player-name">{name}</span>}
+            {card ? <CardFace card={card} /> : <span aria-hidden="true" className="court-vacant">+</span>}
           </button>;
         })}
       </div>
-      <div className="court-bench">
+      <div className="court-bench" data-lineup-drop="bench" data-drop-active={drag.preview?.destination === "bench"}>
         <h3>Bench</h3>
         {bench.length ? <div className="court-bench-players">
-          {bench.map((player) => <button type="button" key={player.id} aria-pressed={editing ? moving === player.id : selectedId === player.id}
-            disabled={locked} aria-label={`${playerName(player.id)} on bench`} title={playerName(player.id)}
-            onClick={() => selectOnBench(player.id)}>{playerName(player.id)}</button>)}
+          {bench.map((player) => {
+            const card = cardFor(player.id);
+            const details = cardDetails(card);
+            return <button type="button" key={player.id} className="lineup-card"
+              data-lineup-player={player.id} data-lineup-drop={`bench:${player.id}`}
+              data-drop-active={drag.preview?.destination === `bench:${player.id}`}
+              aria-pressed={editing ? moving === player.id : selectedId === player.id}
+              disabled={locked} aria-label={`${card.name} on bench${details ? ` · ${details}` : ""}`}
+              title={[card.name, details].filter(Boolean).join(" · ")}
+              onClick={() => selectOnBench(player.id)}><CardFace card={card} /></button>;
+          })}
         </div> : <p>No available players on the bench.</p>}
       </div>
+      {drag.preview && <span className="lineup-card lineup-drag-preview" aria-hidden="true"
+        style={{ left: drag.preview.x, top: drag.preview.y }}>
+        <CardFace card={cardFor(drag.preview.player)} />
+      </span>}
       {lineup.history.length > 0 && <details className="lineup-history">
         <summary>Lineup history</summary>
         <ol>

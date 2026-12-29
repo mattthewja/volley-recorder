@@ -44,6 +44,7 @@ pub enum LineupEdit {
     Current { positions: Positions },
     Starting { positions: Positions },
     CopyPrevious,
+    Rotate,
 }
 
 impl Store {
@@ -57,6 +58,7 @@ impl Store {
             return Err("This lineup changed. Reopen the set before editing it again.".into());
         }
         let available = available_players(&tx, set.match_id)?;
+        let rotated = matches!(change.edit, LineupEdit::Rotate);
         let (kind, positions, prior) = match change.edit {
             LineupEdit::Current { positions } => ("current", positions, Some(before.current)),
             LineupEdit::Starting { positions } => ("starting", positions, before.starting),
@@ -65,6 +67,11 @@ impl Store {
                     .previous
                     .ok_or("The previous set has no available lineup to copy.")?;
                 ("copy", source.positions, Some(before.current))
+            }
+            LineupEdit::Rotate => {
+                let mut positions = before.current;
+                positions.rotate_left(1);
+                ("current", positions, Some(before.current))
             }
         };
         let mut seen = BTreeSet::new();
@@ -81,7 +88,7 @@ impl Store {
             }
         }
         if prior != Some(positions) {
-            append(&tx, set.id, kind, positions)?;
+            append(&tx, set.id, kind, positions, rotated)?;
         }
         let lineup = read(&tx, &set)?;
         tx.commit()?;
@@ -91,7 +98,7 @@ impl Store {
 
 pub(super) fn read(conn: &Connection, set: &Set) -> Result<SetLineup> {
     let mut statement = conn.prepare(
-        "SELECT ls.id, ls.kind, ls.saved_at, lp.position, lp.player_id
+        "SELECT ls.id, CASE WHEN ls.rotated THEN 'rotate' ELSE ls.kind END, ls.saved_at, lp.position, lp.player_id
          FROM lineup_snapshots ls LEFT JOIN lineup_positions lp ON lp.snapshot_id = ls.id
          WHERE ls.set_id = ? ORDER BY ls.id DESC, lp.position",
     )?;
@@ -177,10 +184,16 @@ fn latest_current(conn: &Connection, set_id: i64) -> Result<Option<Positions>> {
     Ok(Some(positions))
 }
 
-fn append(conn: &Connection, set_id: i64, kind: &str, positions: Positions) -> Result<()> {
+fn append(
+    conn: &Connection,
+    set_id: i64,
+    kind: &str,
+    positions: Positions,
+    rotated: bool,
+) -> Result<()> {
     conn.execute(
-        "INSERT INTO lineup_snapshots(set_id, kind) VALUES (?, ?)",
-        params![set_id, kind],
+        "INSERT INTO lineup_snapshots(set_id, kind, rotated) VALUES (?, ?, ?)",
+        params![set_id, kind, rotated],
     )?;
     let snapshot = conn.last_insert_rowid();
     let mut insert = conn.prepare(
@@ -204,7 +217,7 @@ pub(super) fn clear_unavailable(conn: &Connection, match_id: i64) -> Result<()> 
         if let Some(before) = latest_current(conn, set_id)? {
             let after = retain_available(before, &available);
             if after != before {
-                append(conn, set_id, "availability", after)?;
+                append(conn, set_id, "availability", after, false)?;
             }
         }
     }
