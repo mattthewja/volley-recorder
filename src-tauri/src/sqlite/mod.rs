@@ -7,6 +7,8 @@ use std::{
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 
+#[cfg(feature = "demo-data")]
+pub(crate) mod demo;
 mod history;
 mod lineups;
 mod preferences;

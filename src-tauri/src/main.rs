@@ -14,7 +14,12 @@ fn main() {
             let open = || -> Result<Store, Box<dyn std::error::Error>> {
                 let directory = app.path().app_data_dir()?;
                 std::fs::create_dir_all(&directory)?;
-                Store::open(&directory.join("volley.sqlite3"))
+                let database = directory.join("volley.sqlite3");
+                #[cfg(feature = "demo-data")]
+                if app.config().identifier == sqlite::demo::APP_IDENTIFIER {
+                    sqlite::demo::seed_if_missing(&database)?;
+                }
+                Store::open(&database)
             };
             app.manage(open().map(Mutex::new).map_err(|error| error.to_string()));
             Ok(())

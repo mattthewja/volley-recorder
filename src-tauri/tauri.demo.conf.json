@@ -1,0 +1,8 @@
+{
+  "productName": "Volley Recorder Demo",
+  "mainBinaryName": "volley-recorder-demo",
+  "identifier": "app.volleyrecorder.demo",
+  "app": {
+    "windows": [{ "title": "Volley Recorder — Spring 2027 Demo", "width": 1200, "height": 800 }]
+  }
+}

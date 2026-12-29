@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo:build": "tauri build --debug --no-bundle --features demo-data --config src-tauri/tauri.demo.conf.json",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "tauri": "tauri"

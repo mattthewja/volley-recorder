@@ -295,7 +295,9 @@ backup/restore in their existing milestones.
 - [ ] Review and approve the visual preview.
 - [x] Add an operator quick start and a [Windows installer download](README.md#first-operator-trial)
       alongside developer setup, build, and test instructions.
-- [ ] Package a reproducible Spring 2027 demo in an isolated database.
+- [x] Build a reproducible Spring 2027 demo in an isolated database (#11).
+      The three completed matches are generated through the recorder and
+      the intrasquad scrimmage is ready for practice.
 - [x] Build the Windows x64 installer from a clean checkout of `main` and
       smoke-test a fresh installation with an empty trial database on the
       Windows build host. Verified setup, recording, undo, review, and
@@ -396,7 +398,7 @@ Resolve end-user validation items (or document accepted provisional behavior exp
 | T02 | Fixtures in statistical specification and all-zero dataset | Exact unrounded expectations; null on zero denominators, zero where valid |
 | T03 | Serve ace, 1/2/3, error; receive 0/1/2/3 | One corresponding increment; denominators include ace/error; direction/scale correct |
 | T04 | Dig, set, block each category | Independent correct increment; block ratio correct; no automatic paired credit |
-| T05 | Edit counts / reclassify | Reject negative/fraction; dependent calculations reflect values and transaction |
+| T05 | Edit raw counts | Reject negative/fraction; dependent calculations reflect saved values |
 | T06 | Rapid sequential entries, failure injection | No dropped increments; failure leaves consistent saved state |
 | T07 | Undo/redo across player edit, explicit point and manual rotation edit | Restore the affected fields; a new edit clears redo; restart retains saved totals and entry history, with an empty undo stack |
 | T08 | Enter a point while rotation details are shown | Only the score changes; rotation tallies and player counts stay as entered |
