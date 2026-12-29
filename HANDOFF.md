@@ -1,4 +1,6 @@
 # Coding-agent handoff
+This document preserves the initial R01 handoff. For work after the M2 prototype, start with the [implementation plan](IMPLEMENTATION_PLAN.md) and the [post-R01 decisions](DECISIONS.md#post-r01-match-workspace). They supersede the original restriction on durable entry history.
+
 You are implementing Volley Recorder, a small offline desktop volleyball statistics recorder for one real team. Read README, REQUIREMENTS, STATISTICAL_SPECIFICATION, SOURCE_COMPARISON, DECISIONS, ARCHITECTURE, UI_SPECIFICATION, IMPLEMENTATION_PLAN and END_USER_VALIDATION before editing. These ten Markdown files are the R01 baseline, not application code.
 
 ## Instructions

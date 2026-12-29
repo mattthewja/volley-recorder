@@ -26,7 +26,318 @@ Minimal season/match/set/roster setup sufficient to record real set; player sele
 ## M3 — Complete recording and management
 Complete season/roster/competition/match/set screens, optional score/rotation/manual entry, lineup and replacements, set completion and historical corrections.
 
-**Gate:** new tournament and standalone match, repeated opponent separate, roster change preserves history; no mandatory lineup/score; automated rotation transitions and undo tested.
+**Gate:** new tournament and standalone match, repeated opponent separate, roster change preserves history; no mandatory lineup/score; manual rotation entry and undo tested without automatic updates from scoring.
+
+### Delivery checkpoints
+
+Follow [M3.01–M3.06](DECISIONS.md#post-r01-match-workspace). Finish and verify each
+checkpoint before the next; record changes and actual evidence here.
+
+1. **Recorder workspace:** match resume, stable set identity, numbering, completion
+   and deletion. Preserve existing M2 data and record set-management history
+   from the start of this checkpoint.
+2. **Match Review:** a separate view, any combination of sets, combined totals
+   calculated from raw counts and a per-set breakdown. Use the same set selection
+   for the history view.
+3. **Recording history:** capture committed statistical edits, explicit linked
+   corrections and undo/redo. Trial the visual history with interleaved sets,
+   a direct totals adjustment, and a correction chain before choosing its layout.
+4. **Complete M3:** finish roster and competition management, then optional
+   score, manual rotation details and lineup. See the [workspace trial
+   stories](REQUIREMENTS.md#stories-from-the-recorder-workspace-trial) for the
+   additional removal and player-detail requests.
+
+### 2026-12-28 checkpoint — Recorder workspace
+
+**Delivered:** opening a match resumes its last-used set, including after
+restart. Set selection, creation with an optional number, renumbering,
+completion/reopening, and confirmed deletion are in Recorder. Raw count
+categories now use visible buttons. The set schema is at version 2.
+
+**Verified:** `npm test` (8 tests), `npm run build`, and
+`cargo test --locked --manifest-path src-tauri/Cargo.toml` (7 tests) passed.
+The Windows x64 embedded-frontend debug build passed a WebView2 smoke test
+under an isolated app identifier. The run covered creating and switching
+sets, duplicate-number rejection, retaining a count after renumbering,
+starting an empty replacement with the old number, canceling and confirming
+deletion, completing/reopening a set, and resuming the selected set after
+restart. The Rust tests also cover a v1 upgrade, an empty match, and
+transaction rollback on a failed deletion receipt. macOS and a real-set trial
+remain unverified.
+
+The database currently writes set-management entries; it does not yet
+capture statistical edits or display history. For that work, start with the
+schema in [Architecture](ARCHITECTURE.md#m3-recorder-workspace) and the
+acceptance examples in [Decisions](DECISIONS.md#post-r01-match-workspace).
+
+### Follow-up after the Recorder trial
+
+The requester reported the workspace worked. Code review found two gaps in
+continuity: reopening the app defaults to the newest season rather than the
+previous selection, and switching sets resets the selected player and count
+category. Treat these as Recorder refinements; preserve player selection only
+when that player is available on the destination set.
+
+Before expanding set-management code into deletion of matches, seasons or
+players, confirm the destructive effects in the [workspace trial
+stories](REQUIREMENTS.md#stories-from-the-recorder-workspace-trial) and
+[decision register](DECISIONS.md#recorder-workspace-trial-follow-up).
+Removing someone from a roster does not delete the player's identity or
+historical statistics.
+
+**Resume here:** implement dated seasons, the player directory, and the
+season-roster copy preview first. Then add match roster selection and the
+confirmed removal flows. Resume Match Review and visual history after
+those changes. In Review, derive totals from the current raw counts and
+keep set selection separate from the Recorder's last-opened set.
+
+**Test database reset:** at the requester's direction, the old Windows test
+database for `app.volleyrecorder.desktop` was deleted while the app was closed.
+The next launch creates a fresh database. Isolated trial databases were
+left in place. Compatibility with prior test databases is not a gate for
+the dated-season checkpoint.
+
+### 2026-12-28 checkpoint — Dated seasons and player directory
+
+**Delivered:** required editable season dates, a separate player directory
+with editable name and notes, optional season membership details, and a
+preview for adding or updating one player's membership using selected fields
+from an eligible source. A same-day season qualifies; tied latest sources
+require a choice. Match creation snapshots jersey and position for Recorder.
+
+**Verified:** `npm test` (10 tests), `npm run build`, and
+`cargo test --locked --manifest-path src-tauri/Cargo.toml` (8 tests). The
+Windows x64 debug build passed a WebView2 smoke test with an isolated database:
+season creation and date changes, Player profile and membership editing,
+selective same-day copying, and preservation of an earlier match's jersey.
+The Rust suite checks the refusal to rewrite old undated data and the
+atomic single-player copy, including stale preview and blank-source behavior.
+No macOS or real-set operator test was run for this checkpoint.
+
+### 2026-12-28 checkpoint — Bulk season roster copy
+
+**Delivered:** Players → **Copy season roster…** previews the directory as
+players and fields. The preferred season uses each player's latest eligible
+season as fallback unless disabled. Per-player sources, inclusion, and
+row/column/cell field selection can be adjusted before saving. Existing
+members and players without a source are shown but not copied. All selected
+rows share one transaction and no schema change was needed.
+
+**Verified:** `npm test` (11 tests), `npm run build`, and
+`cargo test --locked --manifest-path src-tauri/Cargo.toml` (9 tests). An
+isolated Windows x64 WebView2 smoke test covered a same-day shared source,
+mixed fallback and manual override, unavailable rows, and persisted
+row/column/cell selections. The database tests covered stale-preview
+rollback, existing memberships, and copying from different source seasons.
+macOS and an operator trial of this screen remain unverified.
+
+### 2026-12-28 checkpoint — Match roster selection and availability
+
+**Delivered:** match setup preselects the season roster. Recorder can add,
+remove, and re-enable match players, and correct their match-specific jersey
+or position. Off-roster set players retain their counts and notes for
+correction while new recording actions are blocked. New sets include only
+the currently available players. Schema v4 adds availability without
+deleting data from dated databases.
+
+**Verified:** `npm test` (11 tests), `npm run build`, and
+`cargo test --locked --manifest-path src-tauri/Cargo.toml` (11 tests). The
+isolated Windows x64 WebView2 smoke test covered roster selection, adding and
+removing a player in Recorder, preserving and correcting an earlier count,
+changing a match jersey, new-set availability, restart, and re-entry after
+re-adding a player. Rust tests also cover stale roster edits and transactional
+rejection of new recording actions for off-roster players. macOS and an
+operator trial of this checkpoint remain unverified.
+
+### 2026-12-28 checkpoint — Record removal
+
+**Delivered:** confirmations for deleting matches, seasons and players, and
+for removing a season membership. Reversible player archiving hides players
+from new selection without changing existing match rosters and counts.
+Schema v5 keeps dated records and adds stable identities that are not reused
+after deletion. Other players' aggregates and the reusable directory survive
+deletions according to the scope described in the confirmation.
+
+**Verified:** `npm test` (11 tests), `npm run build`, and
+`cargo test --locked --manifest-path src-tauri/Cargo.toml` (15 tests).
+An isolated Windows x64 WebView2 smoke test covered roster removal, archive
+and restore, cancellation and confirmation of permanent deletion, and the
+player directory remaining after season deletion. The Rust suite includes
+preservation of unrelated player counts, a rollback on failed season
+deletion, and a v4 upgrade. macOS remains unverified.
+
+### 2026-12-28 checkpoint — Match Review
+
+**Delivered:** read-only Match Review with all, any combination, or no sets
+selected. Combined player and team metrics use the selected raw counts. The
+view includes sortable categories and a per-set breakdown with participation
+and notes. Returning to Recorder keeps the active set and opening a specific
+set is explicit. Review refreshes its saved snapshot on entry without losing
+its set selection. No schema change was needed.
+
+**Verified:** `npm test` (13 tests), `npm run build`, and
+`cargo test --locked --manifest-path src-tauri/Cargo.toml` (16 tests).
+An isolated Windows x64 WebView2 smoke test covered unequal-attempt rates,
+Sets 1 and 3 with Set 2 excluded, no selection, sorting and per-set
+navigation, unchanged Recorder state, and refreshed totals after a
+correction. The Rust test confirms reads are match-scoped and do not change
+the resume set. macOS and the operator trial remain unverified.
+
+### 2026-12-28 checkpoint — Workflow structure
+
+**Delivered:** the frontend is grouped by workflow. The match workspace owns
+navigation between Recorder and Match Review; app startup, statistics, and the
+Tauri client have separate homes. Rust startup now registers the commands
+from `src-tauri/src/commands/`. Recording DTOs preserve the existing wire
+format, while `recording.rs` contains framework-free validation and
+`sqlite/recordings.rs` contains recording queries and transactions.
+Schema v5 and workflows are unchanged.
+
+**Verified:** 13 TypeScript tests, 16 Rust tests, and the Windows debug
+build. Isolated Windows WebView2 runs covered Recorder and Match Review
+navigation and corrections, match-roster management and restart, record
+removal, and bulk roster copying through the reorganized screens and IPC
+commands. No macOS run was performed.
+
+### 2026-12-28 checkpoint — Durable entry history and linked corrections
+
+**Delivered:** explicit Recorder writes for new actions, raw-count
+adjustments and linked corrections. Schema v6 saves each statistical change
+and its history in one transaction and preserves older totals as-is. Match
+Review shows saved entries using its existing set selection. Correct an
+effective entry from Review, then choose the credited player and outcome in
+Recorder. Undo/Redo remains a per-set session control; its committed
+statistical changes are visible in Review after restart. Permanent player
+deletion erases the player's history details and retains the other side of
+shared corrections.
+
+**Verified:** 13 TypeScript tests, 18 Rust tests, and the Windows x64 debug
+build. An isolated WebView2 smoke run covered interleaved sets, a direct count
+adjustment, a two-step correction chain, Undo/Redo and restart. The Recorder
+smoke run also passed rapid entry, bulk reclassification, DNP and fractional
+count rejection, notes and shortcut settings. SQLite tests covered rollback
+on a failed history write, insufficient source counts, v5 migration and
+player deletion from a shared correction.
+
+**Resume here:** trial the history layout with an operator before finalizing
+it. macOS and the real-set operator trial remain unverified. Optional score,
+manual rotation and lineup remain in the Complete M3 checkpoint.
+
+### Season and player workflow backlog
+
+1. **Editing and navigation**
+   - [x] Make season settings and player detail edits directly discoverable
+     from a roster table and a read-only player summary.
+   - [x] Split Record and Raw counts into sidebar views and include Match
+      Review in the same navigation. Remove persistent task instructions
+      superseded by visible controls.
+   - [x] Replace inline season, player, and match creation with dialogs.
+      Route both player lists to the same summary and mark unfinished
+      reporting destinations as work in progress.
+   - [x] Add structured player names and an optional preferred position
+      to creation, editing, and the player summary. Preserve legacy names
+      and keep preferred position separate from season and match positions.
+2. **Player statistics and comparison**
+   - [x] Add the visual player summary. Default
+      reporting to the selected season, with selected-season and all-data
+      scopes. Show trends and mean/median reference values from other players
+      in the reporting scope.
+   - [x] Add a separate comparison page that carries over the originating
+      player and reporting scope and supports any number of players.
+   - [x] Add sortable statistics and participation to the season roster.
+      Keep membership tied to the current season and carry report
+      settings into the player summary.
+
+**Editing/navigation verification:** 13 TypeScript tests, 19 Rust tests and
+the Windows x64 debug build passed. An isolated WebView2 smoke run covered
+season rename/date edits, player summary and editor navigation, cancel and
+save, preservation of a match jersey after editing the season membership,
+view switching, raw count Undo/Redo and reclassification, Review selection,
+linked correction and restart. macOS and real-set validation remain pending.
+
+**Set-tab refinement:** Record no longer shows derived statistics; Match
+Review shows them. Set tabs navigate without inline forms. Creation and
+renumbering use separate dialogs. Verified with 13 TypeScript tests, 19 Rust
+tests, a Windows debug build, and an isolated WebView2 smoke run covering
+keyboard tab navigation, cancel and duplicate-number validation, count
+retention after renumbering, completion, set deletion, and restart.
+
+**Legacy UI cleanup:** verified 13 TypeScript tests, 19 Rust tests, the
+Windows debug build, and an isolated WebView2 smoke run covering creation
+and cancellation, validation inside dialogs, the shared player summary,
+comparison placeholder, linked corrections, roster copy, and player removal.
+
+**Player profiles:** 13 TypeScript tests, 19 Rust tests, and the Windows
+debug build passed. A WebView2 smoke run covered first-name-only creation,
+adding and clearing optional names and preferred position, distinct season
+and preferred positions, and restart. SQLite tests verified preservation of
+existing names and match roster snapshots.
+
+**Player reporting:** verified 16 TypeScript tests, 20 Rust tests, and the
+Windows debug build. An isolated WebView2 run covered all three reporting
+scopes, unequal-attempt rate aggregation, mean and median references, trend
+gaps, per-played-set counts, and comparison with three players including an
+archived player. Comparison kept the originating scope and retained its
+player selection when the scope changed. No schema change was needed.
+
+See the [workflow stories](REQUIREMENTS.md#stories-from-the-season-and-player-workflow-follow-up)
+and [decisions](DECISIONS.md#season-player-and-match-navigation-follow-up).
+
+### First operator prerelease
+
+Use the existing recorder and reporting workflows for the first real-set
+trial. Keep live scoring, rotation, lineup, exports, and in-app
+backup/restore in their existing milestones.
+
+- [x] Prepare a [visual overhaul](UI_SPECIFICATION.md#visual-overhaul-for-the-first-operator-prerelease)
+      preview for review with the Spring 2027 demo. It covers the match
+      workspace, setup, reports, dialogs, and settings.
+- [ ] Review and approve the visual preview.
+- [x] Add an operator quick start alongside developer setup, build, and
+      test instructions.
+- [ ] Package a reproducible Spring 2027 demo in an isolated database.
+- [ ] Verify a clean checkout, then launch the Windows trial build without
+      development tools. Check setup, recording, correction, review, and
+      restart on the build being shared. Verify macOS before sending a
+      macOS build.
+- [ ] Publish a labeled GitHub prerelease with platform requirements and
+      known limitations.
+- [ ] Observe one real set using the [operator checklist](END_USER_VALIDATION.md).
+      Turn findings into prioritized user stories and update the decision
+      register as rules are confirmed or revised.
+
+**Visual preview verification:** Windows x64 debug build, 16 TypeScript
+tests and 20 Rust tests passed. The WebView2 preview used an isolated copy
+of Spring 2027. The smoke run checked light and dark layouts, keyboard
+entry and Undo, Raw counts, Match Review, player reports and comparison,
+and match creation and settings screens. Operator review and clean-machine
+release checks are still pending.
+
+**Visual preview follow-up:**
+
+- [x] Move existing-player addition and roster copy to the season workspace.
+      Keep the Players directory independent of season selection.
+- [x] Add optional set and match results, automatic tallies, overrides,
+      result labels, and independent report filters.
+- [x] Add Settings for theme, motion, interface size, keybindings and
+      sound feedback, plus standard and custom role management.
+- [x] Verify the follow-up: 17 TypeScript tests, 22 Rust tests, Windows
+      debug build, and an isolated WebView2 run covering roster placement,
+      tied and overridden match results, score opt-out, reports, roles,
+      preference persistence, motion toggling, and sound cue generation.
+      Operator review remains pending.
+
+**Report refinement:** added directional single-player colors, observed
+ranges and a ±25% reference band, scoped participation totals, and
+season-local match numbers. Verified 19 TypeScript tests, 23 Rust tests,
+the Windows debug build, and a WebView2 run covering migration of match
+numbers, peer references, comparison colors, and filtered participation.
+
+**Season roster statistics:** verified 19 TypeScript tests, 23 Rust tests,
+and the Windows debug build. An isolated Spring 2027 WebView2 run covered
+sorting in both directions, unavailable values, outcome and season scopes,
+participation totals, unchanged roster membership, and carrying settings
+into the player summary. No schema change was needed.
 
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.
@@ -47,9 +358,9 @@ Resolve end-user validation items (or document accepted provisional behavior exp
 | T04 | Dig, set, block each category | Independent correct increment; block ratio correct; no automatic paired credit |
 | T05 | Edit counts / reclassify | Reject negative/fraction; dependent calculations reflect values and transaction |
 | T06 | Rapid sequential entries, failure injection | No dropped increments; failure leaves consistent saved state |
-| T07 | Undo/redo across player edit/action and point | Restore all affected fields; new action clears redo; restart preserves totals not history |
-| T08 | Receive win from rotation 6 | Pre-point RW increments, score +1, rotation 1, now serving; undo restores state (verify role convention) |
-| T09 | Serve win, serve loss, receive loss | SW/SL/RL respectively; correct serving state; rotation unchanged |
+| T07 | Undo/redo across player edit, explicit point and manual rotation edit | Restore the affected fields; a new edit clears redo; restart retains saved totals and entry history, with an empty undo stack |
+| T08 | Enter a point while rotation details are shown | Only the score changes; rotation tallies and player counts stay as entered |
+| T09 | Edit rotation tallies and show or hide the rotation details | The edited counts drive rotation rates, without changing score or individual statistics |
 | T10 | Score/state correction or manual rotation tally | No inferred rally/player stats; no duplicate points |
 | T11 | Optional lineup/score absent | Can enter and complete set, edit later despite warnings |
 | T12 | DNP, played zero, unknown, nonzero | Distinct states; per-set counts use known played denominator; unknown withheld; conflict resolved explicitly |

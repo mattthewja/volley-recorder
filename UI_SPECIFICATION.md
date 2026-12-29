@@ -4,12 +4,22 @@ Approved navigation: Matches, Roster, Recorder, Statistics, Settings. Compact cl
 ## Matches (default landing)
 - Persistent season selector; recent/in-progress set resume, clear status.
 - Browse competition groups and standalone matches; expand to encounter and set.
-- New match: opponent required; season selected; competition optional; optional date/stage/notes. Use season roster by default, optional exclusions. Create and open Set 1 quickly; add Set N on request. No lineup/match-format setup barrier.
-- Open previously completed set for correction. Destructive action confirmations; no unnecessary dashboard.
+- New match: opponent required; season selected; competition optional; optional date/stage/notes. Use season roster by default, optional exclusions. Open Set 1 on creation and resume the last-used set on later visits. No lineup/match-format setup barrier.
+- In match setup, preselect the full season roster and allow quick exclusions.
+- Open the match to correct an earlier set. Set creation, renumbering, completion, reopening and deletion belong in Recorder.
 
 ## Roster
 - Player directory and season roster; add/edit/archive, jersey and position optional. Distinguish identity from season membership. Preserve historical records.
+- Distinguish **Remove from season roster**, **Archive player** and
+  **Delete player permanently**. Confirm removal of season details or
+  permanent deletion and describe the scope. Archived players can be
+  found and restored with **Show archived players**.
 - Match-specific availability in match management, not a second player directory. Set position override and optional participation in recorder.
+- In the Players screen, preview a season-roster copy before applying it.
+  Show the target, each player's source season and the source field values.
+  Keep existing target members and players without a valid source visible
+  with the reason they are unavailable. Allow selection by player, field
+  column and individual cell.
 
 ## Recorder — highest usability priority
 ```
@@ -24,9 +34,15 @@ Set notes | player notes | rotation totals / manual entry | Undo / Redo | Comple
 - No action category dropdown required before recording. Show selected player prominently; choose a player via mouse or keyboard then one action activation. Keep selected player until explicitly changed; if no valid selected player, block action with clear inline cue.
 - Record visual feedback (e.g. last action + player and changed count); do not use blocking dialogs for routine entry. Action buttons identify actual outcome; do not confuse ace with receive 0.
 - Grid raw counts editable, derived totals visually differentiated; attack matrix accessible for correction. Commit nonnegative integers; cancel invalid edits; support clear reset to 0 explicitly. Do not edit derived totals directly.
-- Optional scoreboard separate from player recording. Explicit Our point / Opponent point. Automatic tally indicator and manual correction controls. Unknown score/rotation allowed; disable auto rotation only until required state set. Manual rotation table accessible without automatic mode. Avoid hidden state changes when switching modes.
+- Optional scoreboard separate from player recording. Explicit Our point / Opponent point. Use a labeled show/hide control for the manual rotation table. Unknown score/rotation is allowed; recording a point must not change rotation tallies.
 - Optional starting lineup and simple replacements, players without lineup remain selectable. Participation played/DNP/unknown.
+- Edit match availability from Recorder. Adding a player makes them
+  available to the open set and new sets. Mark a removed player with prior
+  set data as off roster: direct corrections remain available, but new
+  recording actions and their shortcuts are blocked. Match jersey and
+  position edits do not change season defaults.
 - Undo/redo recent committed operations; signal last operation; edit after completion. Complete set is manual, non-blocking warnings (e.g. score/tally discrepancy), never require completeness.
+- Show the match's sets as visible choices with their completion status. Use the lowest unused set number as the default for a new set. Confirm deletion and explain that Undo cannot restore it.
 - Notes available without losing current recorder context. Autosave status responsive and truthful on failure.
 
 ## Keyboard shortcuts
@@ -35,8 +51,72 @@ Defaults are provisional. Use easily discoverable hints, simple editable mapping
 ## Statistics
 Reusable page: scope and hierarchical filters, category tabs/full grid, sortable metrics, rows for player/team and separate rotation table. Show underlying attempt counts and participation state; compare ratios with volume context. Charts: selected metric player comparison, trend by match/competition/date, rotation breakpoint/sideout and differential. Undefined values appear dash/ gaps, not zero. Pass effective filter scope to calculations. Rotation view remains team-level; player/position filters only apply to relevant player analysis, label/disable irrelevant filters. Provide export scope selection (set/match/tournament/season) and clear report context.
 
+Within a match, Review is separate from Recorder. Start with all sets selected;
+use the same set selection for combined totals, per-set breakdown and visual
+entry history. Show committed entry order, set, player and action, with active,
+corrected and undone entries distinguishable without color alone. Changing the
+review selection should not change the active recording set.
+
+The match sidebar separates **Record**, **Raw counts**, and **Match Review**.
+Record and Raw counts share the active set and session Undo/Redo. Action
+shortcuts only record new actions in Record; derived statistics are in Match
+Review. Set tabs switch the active set. **+ New set** opens a creation dialog
+and **Edit set…** opens a separate editing dialog, so viewing a set does not
+put you in an edit form. Season settings and player details open dedicated
+edit screens from visible actions on the read-only roster and player summary.
+
+The trial layout uses a scrollable **Entry history** table in Review.
+**Correct…** on an effective entry opens its set and a correction dialog.
+Raw cell edits and bulk reclassification remain available for adjusting
+totals without selecting an earlier action.
+
+New seasons, players and matches open separate creation dialogs from their
+lists. The Players directory and season roster open the same read-only
+player summary. Its category charts and match trend share a reporting scope
+with the separate **Player comparison** page. Show peer reference values as
+dashed marks in a ±25% band on each metric's observed range. Use directional
+red-to-green performance feedback in the single-player report and distinct
+player colors when comparing players. Display attempt volume with rates,
+matches and sets played out of the report totals, and gaps in trends.
+The season roster switches between membership details and a sortable
+statistics table. The statistics view shares the player report filters
+and keeps each player visible while its wider columns scroll.
+
 ## Settings / file operations
-Theme light/dark, simple shortcut mapping, team name, backup and restore, statistical definitions/help. Native file dialogs; success/error only after operation completes. Restore shows what will be replaced and asks confirmation. Excel export is report, not restore mechanism.
+**Settings** contains theme (system, light, or dark), interface size, view
+animation, feedback sounds, keybindings, and role management. Match-view
+transitions honor the operating system's reduced-motion setting.
+Future file operations use native dialogs. Restore will show what it
+replaces and ask for confirmation. Excel export is a report, not a restore
+mechanism.
+
+## Optional match results
+
+Set and match completion open dedicated result forms where scores are
+tracked. No result is required to finish recording. The match list shows
+Won, Lost, or Tied as text with a result color. Player summary and comparison
+can filter by set outcome and match outcome independently.
 
 ## Layout validation
-Use normal laptop resolutions and both OS webviews; compact layout with horizontal scroll for full table, category views for narrow windows, fixed headers and player identity where practical. Maintain contrast, visible focus, accessible labels, tab traversal and readable text. Do not rely on color alone. Test record several actions without mouse; type notes without shortcut leakage; recover from wrong player entry; switch sets; resume after restart. Avoid decorative dashboard work before recorder test.
+Use visible, mutually exclusive buttons for short lists of frequent choices,
+such as stat categories. Show the selected choice and support keyboard
+navigation. Use dropdowns for longer or changing lists, such as matches.
+
+Group and align related controls with the data they affect. On the recorder,
+keep player selection, actions, and save status in predictable places. Wide
+tables scroll within their own region without shifting unrelated controls.
+
+Use normal laptop resolutions and both OS webviews; compact layout with horizontal scroll for full table, category views for narrow windows, fixed headers and player identity where practical. Maintain contrast, visible focus, accessible labels, tab traversal and readable text. Do not rely on color alone. Test record several actions without mouse; type notes without shortcut leakage; recover from wrong player entry; switch sets; resume after restart.
+
+## Visual overhaul for the first operator prerelease
+
+- Establish a consistent palette, typography, spacing, and numeric styles.
+  Apply them across season and roster views, the match workspace, reports,
+  dialogs, and settings.
+- Prioritize the active set, selected player, recording actions, and save
+  status in Record. Keep the action grid compact enough for laptop screens.
+  Keep navigation and edit actions visible.
+- Use consistent table, chart, focus, selection, empty, and error states.
+  Check light and dark themes, keyboard navigation, and reduced-motion
+  behavior. Keep animation away from rapid-entry feedback where it could make
+  that feedback harder to read.

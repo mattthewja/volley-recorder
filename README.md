@@ -5,6 +5,25 @@ prototype supports live entry and entry while reviewing video in a separate
 app. Start with the [requirements](REQUIREMENTS.md) and
 [implementation plan](IMPLEMENTATION_PLAN.md) for the full R01 scope.
 
+## First operator trial
+
+On Windows x64, extract the trial build to a local folder and launch the
+executable. It needs the WebView2 Runtime but does not need Node.js, Rust, or
+a running development server. macOS testing is still pending.
+
+Start with **Spring 2027** if you have the demo build. It has a 10-player
+roster and three completed matches against SLU B Team, WashU Club Volleyball,
+and SLU A Team. Open a match, select a set and player, then try the **Record**,
+**Raw counts**, and **Match Review** views. From the season roster, open a
+player to try statistics and comparison.
+
+Use a clean database for a real set. Record a few actions, correct one,
+then close and reopen the app to check that the set and saved totals are
+still there. Optional final scores and results are available; live scoring,
+rotation tallies, lineup, Excel export, and in-app
+backup/restore are outside this trial. Use the
+[operator checklist](END_USER_VALIDATION.md) to record feedback.
+
 ## Develop
 
 Install Node.js (22.12+ on the 22 line, or 24+), npm, stable Rust, and the
@@ -37,37 +56,175 @@ with that identifier share the same data. Keep synthetic trial data separate
 from real records by passing `--config` with a JSON config file containing
 `{"identifier":"app.volleyrecorder.trial"}` to the Tauri CLI.
 
+The current prototype uses schema v9 and upgrades dated databases in place.
+Older counts do not get synthetic history. Existing player names are kept
+intact in the first-name field for later editing. Earlier test databases
+containing undated seasons remain untouched and show a reset message on open.
+Use a fresh trial identifier or explicitly reset disposable data.
+
+To reset disposable prototype data, close the app and remove `volley.sqlite3`
+and any `volley.sqlite3-wal`, `volley.sqlite3-shm`, or `volley.sqlite3-journal`
+files from the chosen app-data directory. The next launch starts empty. This
+removes the database's seasons, rosters, recordings, history, and preferences.
+
 ## Trial a set
 
-1. Create a season and add two players. Create a match to open Set 1. The
-   match copies the current roster; add all players before creating it.
+1. In **Matches**, use **New season…** and **New player…** to create a dated
+   season and add two players. Choose **New match…** and select which
+   players are available; the full roster is selected by default. Create the
+   match to open Set 1.
 2. Select a player and click **IS kill**. Press `W` for **IS continued** and
-   `1` for **Ace**. Verify two attack attempts, one kill, a hitting average of
-   `0.500`, two player points, and an undefined ace/error ratio (`–`).
+   `1` for **Ace**. Open **Match Review** to verify two attack attempts, one
+   kill, a hitting average of `0.500`, two player points, and an undefined
+   ace/error ratio (`–`). Choose **Record** to keep entering actions.
 3. Select the wrong player and record a dig. Use **Undo** or `Ctrl/Cmd+Z`,
    select the right player, then record the dig. Check that the first player
    (the one you corrected) has no dig recorded.
-4. Record an **Unknown context kill**, then use **Reclassify an attack** to
-   move it to an in-system bin. Undo and redo that move to verify both cells
-   change together. Try a fractional raw count and verify it is rejected.
+4. Record an **Unknown context kill**, then open **Raw counts** in the match
+   sidebar. Use **Reclassify attack counts** to move it to an in-system bin.
+   Undo and redo that move to verify both cells change together. Try a
+   fractional raw count and verify it is rejected. Return to **Record**.
 5. Try **Did not play (DNP)** on a player with zero counts. A positive count
    stays blocked until you explicitly change participation. Enter player and
    set notes; leave each field to save. Action shortcuts are inactive when
    typing in a field.
-6. Wait for **Saved**, close and relaunch the app, then open the set from
-   **Matches**. Counts, participation, and notes should be intact. Undo history
-   is per set and lasts until the app closes.
+6. Wait for **Saved**, close and relaunch the app, then choose **Open match**
+   from **Matches**. The last-used set, counts, participation, and notes
+   should be intact. Undo history is per set and lasts until the app closes.
 
 Action buttons show their shortcuts. Use Tab and Enter/Space to select a
 player, or Up/Down while focused on a player button. Raw count edits save on
 Enter or when leaving the cell; Esc cancels. Redo is `Ctrl/Cmd+Shift+Z` or
-`Ctrl/Cmd+Y`. Select **Shortcut settings** to change action keys or restore
-defaults.
+`Ctrl/Cmd+Y`. Open **Settings** to change action keys, theme, interface size,
+transitions, sound feedback, or the list of player roles.
 
 For a real-set trial, record what you can observe and note where selecting
 players, entering stats, or correcting mistakes interrupts your workflow.
 Record findings in the [end-user validation checklist](END_USER_VALIDATION.md).
-Scoring, rotation and lineup controls are scheduled for M3.
+### Try set management
+
+1. Use an isolated trial match. Use **+ New set** to create Sets 2 and 3,
+   accepting the suggested numbers. Use the tabs to return to Set 2, record
+   a sample count, and use **Edit set…** to change its number to 4. The
+   count follows the set. Accept the next suggested number to create a
+   fresh Set 2.
+2. Select the new Set 2 and choose **Delete set…**. Cancel once and verify
+   that it is still present. Confirm the second time; Recorder should open
+   Set 3. Reopen the app and verify that the match still resumes Set 3.
+3. Mark a set complete; it remains editable. Use **Reopen set** to change
+   its status. Deleting all sets leaves the match and its roster intact; the
+   next set defaults to 1.
+
+### Try match roster changes
+
+1. Uncheck a player when creating a match and verify they aren’t listed in
+   Set 1. Record an action for one of the included players.
+2. Choose **Edit match roster…**. Uncheck the player who recorded the action
+   and add the player you excluded at setup. Change the new player’s jersey
+   or position if needed, then save. The player marked **Off roster** still
+   has the original count and can be selected for corrections, but cannot
+   receive a new action.
+3. Add another set. It includes only currently available players. Reopen
+   Set 1 and verify the earlier count is still there. Add the player back
+   through **Edit match roster…** to enable action entry again.
+
+### Try record removal
+
+Use a disposable trial season. In **Players**, **Remove from season roster…**
+removes the selected season membership; old match rosters and stats stay intact.
+**Archive player** excludes the player from future selection. Enable
+**Show archived players** to find and restore them.
+
+Use **Delete player…**, **Delete match…**, or **Delete season…** only when
+you intend to erase the associated records. Review the scope shown in the
+dialog before confirming. A season deletion keeps player profiles; a player
+deletion removes that player's stats from past matches and leaves the other
+players' counts intact.
+
+### Try Match Review
+
+1. Record different numbers of attacks in three sets, then choose
+   **Match Review** in the match sidebar. Review opens with **All sets** selected.
+2. Toggle Set 2 off. The combined player and team totals and the per-set
+   breakdown now cover Sets 1 and 3 only. Use the category buttons to inspect
+   raw counts and derived metrics. Select a column heading to sort.
+3. Expand a set to see its recorded counts, participation and notes. Choose
+   **Record** to return to the set you left, or **Open Set N in Recorder**
+   to jump to a specific set. After a correction, reopening Review reloads
+   the saved totals and keeps the selection for that match workspace.
+
+4. In **Entry history**, check that the same set selection filters the entries.
+   Use **Correct…** on an effective action to open its set in Recorder, then
+   choose the player and outcome and save. Correct the new entry again, undo
+   the last move, and return to Review to see the previous entry marked
+   **Effective** and the last correction **Undone**.
+5. Edit a raw count and check its before/after values in Review. Close and
+   reopen the app to see the saved entries with an empty Undo/Redo stack.
+   Deletion receipts appear under **All sets**.
+
+### Try the player directory and season copy
+
+In **Matches**, use **Edit season** to change a season's name or start date.
+Select a player in the **Season roster** table to open their summary, or
+choose **Edit details** on the row to go straight to their editor.
+
+1. Create a dated season. In **Matches**, open its roster and choose
+   **New player…**, or choose **Add existing players…** for a profile
+   already in the Players directory.
+   Enter a first name. Middle name, last name, and preferred position are
+   optional.
+   Open **Edit details**, add a jersey, position, team role and academic
+   or program year, then save.
+2. Create a second season dated on or after the first. From the second
+   season’s roster, open **Copy season roster…**. Include the same player
+   and copy only **Jersey number**. Verify the other fields are empty.
+3. Change the jersey in the first season. A match created before the change
+   still shows the earlier jersey; a new match uses the updated value.
+
+### Try bulk roster copying
+
+1. Give two players season details in different source seasons. Create a
+   target season dated on or after both, then choose
+   **Copy season roster…** from its roster in **Matches**.
+2. Choose a preferred source season. The table shows its members with that
+   source and uses each other player's latest eligible membership by default.
+   Turn off the fallback to leave those players out, or choose a source for
+   an individual player. Ties need an explicit choice. Existing members and
+   players with no eligible source remain visible but unavailable.
+3. Use the Include column to choose players, the field headers to toggle a
+   field for all included players, and the checkboxes in each row to refine
+   the selection. Choose **Copy selected players** and check the results in
+   their season details. A player included without any fields is added with
+    blank details; existing members are never overwritten.
+
+### Try player reports
+
+In the season roster, switch from **Roster details** to **Statistics**
+for a sortable table. Changing the report scope changes the statistics,
+while the rows stay tied to the season roster. Open a player from the
+table to see their summary with the same filters.
+
+1. Open a player from the season roster or **Players**. Choose a reporting
+   scope: the current season, selected seasons, or all recorded data.
+2. Check **Matches played** and **Sets played** in the current scope. Switch
+   between total counts and **Per played set**. Try **Mean** and **Median**
+   to show a dashed reference with a ±25% band. Bars run from the lowest to
+   highest defined player value for that statistic.
+   Choose a trend statistic and expand **Match values** for the exact values.
+3. Choose **Compare**. The player and scope carry over; select additional
+   players to compare the same statistics.
+
+### Try optional results
+
+1. Leave **Track scores and results** on when creating a match. In Record,
+   use **Complete set** to enter both scores, choose a winning side, or
+   finish without a result.
+2. Use **Complete match…** once you have recorded the sets. Review the
+   calculated tally, leave the automatic result, or enter an override.
+   The season match list labels the outcome as Won, Lost, or Tied.
+3. Open a player report and combine the **Set outcome** and **Match
+   outcome** filters. Turn off tracking for a different match to verify
+   that it can still be recorded and completed.
 
 ## Verification status
 

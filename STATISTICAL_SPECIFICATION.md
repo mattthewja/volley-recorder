@@ -2,7 +2,7 @@
 **Authority:** Approved questionnaire decisions, plus source definitions retained unless explicitly changed. Pending ambiguities are identified below; do not claim end-user confirmation. Source locations: SOURCE_COMPARISON.md. Percent formula outputs below are fractions formatted as percentages, not percentage points; export numeric fractions with Excel percentage formats.
 
 ## Recorded player-set fields
-Each is a nonnegative integer; default 0 means recorded count zero, not proof an action never occurred. No permanent action/rally log. Store participation, optional playing position override and notes separately.
+Each is a nonnegative integer; default 0 means recorded count zero, not proof an action never occurred. Entry history is a record of committed changes for review, not a rally log or the source of these counts. Store participation, optional playing position override and notes separately.
 
 ### Attack (9 counters)
 | Context | Kill | Continued rally | Error |
@@ -68,7 +68,10 @@ Zero denominator = null internally, en dash displayed, blank numeric cell in exp
 ## Rotation and score
 Rotation IDs 1 Setter, 2 OH1, 3 MB1, 4 OP, 5 OH2, 6 MB2 (source serving-role labels, not physical court positions). Four independent counts per rotation/set: SW (serve win), SL (serve loss), RW (receive win), RL (receive loss). Breakpoint = SW/(SW+SL); sideout = RW/(RW+RL); differential = SW+RW−SL−RL. Sum by corresponding role/rotation across sets, with denominator-weighted calculations; verify role mapping before release.
 
-Optional auto mode: initialize current rotation and serving/receiving state (and current score, default 0–0 for new set); on explicit our/opponent point, update pre-point rotation's appropriate bucket + score, then set serving state to winner. Advance rotation cyclically on receive win only (tentative convention; confirm with operator); otherwise no advance. One atomic operation, undo reverts all. Manual score/state correction must not invent prior rotation statistics. Manual counter editing should not infer score. No auto-end or mandatory score/lineup. Player actions never affect score. Allow unknown/untracked score or rotation; require known state only for automated tally mode. Avoid duplicate point entry when switching modes.
+Rotation tallies are entered manually. Changes to the score or player
+statistics never advance a rotation or update its tallies. Editing rotation
+tallies does not infer the score. Score, rotation details and lineup may be
+untracked; no score state automatically ends a set.
 
 ## Corrections and participation
 Raw cells editable; derived cells read-only. Reclassify by moving counts between bins via explicit edit (one transaction where possible); never store independent editable attempts/kills that conflict with matrix. Disallow negative/fractional counts; non-blocking warnings for possible inconsistencies (e.g., observed points exceed known score; rotation tally totals differ). Do not adjust missing statistics automatically. DNP with positive counts contradictory: explicitly resolve; zero recorded counts and played valid. Unknown participation must not be treated as DNP. Optional score, lineup and notes do not gate actions.

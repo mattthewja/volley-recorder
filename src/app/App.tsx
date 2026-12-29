@@ -1,0 +1,209 @@
+import { useEffect, useRef, useState } from "react";
+import { desktop } from "../desktop/client";
+import type { DirectoryChange, Overview, RecordRemoval } from "../desktop/contracts";
+import { MatchesPage } from "../features/matches/MatchesPage";
+import { MatchWorkspace } from "../features/matches/MatchWorkspace";
+import { SeasonEditor } from "../features/matches/SeasonEditor";
+import { PlayerEditor, PlayerSummary } from "../features/players/PlayerDetails";
+import { PlayerDirectory, PlayerManagement } from "../features/players/PlayerDirectory";
+import { PlayerReporting } from "../features/players/PlayerReporting";
+import type { ReportSelection } from "../features/players/reportSelection";
+import { historyForSet, type History } from "../features/recording/recording";
+import { Settings } from "../features/settings/Settings";
+import type { SetRecording } from "../model/recording";
+import { useTask } from "./useTask";
+import { CourtMark } from "../ui/VisualIdentity";
+import { prepareFeedback } from "../ui/feedback";
+
+type DetailPage =
+  | { kind: "season"; seasonId: number }
+  | { kind: "player"; playerId: number; seasonId?: number; origin: "roster" | "directory";
+    view: "summary" | "edit" | "compare"; fromSummary?: boolean; reportSelection?: ReportSelection };
+
+export function App() {
+  const [data, setData] = useState<Overview>();
+  const [seasonId, setSeasonId] = useState<number>();
+  const [opened, setOpened] = useState<{ matchId: number; initial: SetRecording | null }>();
+  const [screen, setScreen] = useState<"matches" | "players" | "settings">("matches");
+  const [detail, setDetail] = useState<DetailPage>();
+  const { busy, error, setError, run } = useTask();
+  const histories = useRef(new Map<number, History>());
+
+  async function load() {
+    const overview = await desktop.overview();
+    setData(overview);
+    return overview;
+  }
+
+  useEffect(() => { void run(async () => { await load(); }); }, []);
+  const preferences = data?.preferences;
+  useEffect(() => {
+    if (!preferences) return;
+    const root = document.documentElement;
+    root.dataset.theme = preferences.theme;
+    root.dataset.interfaceSize = preferences.interface_size;
+    root.dataset.animations = String(preferences.animations);
+    if (!preferences.sounds) return;
+    window.addEventListener("pointerdown", prepareFeedback);
+    window.addEventListener("keydown", prepareFeedback);
+    return () => {
+      window.removeEventListener("pointerdown", prepareFeedback);
+      window.removeEventListener("keydown", prepareFeedback);
+    };
+  }, [preferences]);
+
+  async function openMatch(matchId: number, setId?: number) {
+    const initial = await desktop.openRecording(matchId, setId);
+    if (initial) historyForSet(histories.current, initial.set.id);
+    setOpened({ matchId, initial });
+  }
+
+  function openDetail(page?: DetailPage) {
+    setError("");
+    setDetail(page);
+    window.scrollTo(0, 0);
+  }
+
+  async function changeDirectory(change: DirectoryChange) {
+    let saved = false;
+    await run(async () => {
+      try {
+        await desktop.changeDirectory(change);
+      } catch (error) {
+        if (change.kind === "copy_details" || change.kind === "copy_roster") await load().catch(() => undefined);
+        throw error;
+      }
+      await load();
+      saved = true;
+    });
+    return saved;
+  }
+
+  async function removeRecord(removal: RecordRemoval) {
+    let failure: string | null = "The workspace is busy. Try again.";
+    await run(async () => {
+      try {
+        await desktop.removeRecord(removal);
+      } catch (error) {
+        failure = String(error);
+        return;
+      }
+      failure = null;
+      if (removal.kind === "player") {
+        if (detail?.kind === "player" && detail.playerId === removal.player_id) setDetail(undefined);
+        for (const history of histories.current.values()) {
+          history.undo = history.undo.filter(({ playerIds }) => !playerIds.includes(removal.player_id));
+          history.redo = history.redo.filter(({ playerIds }) => !playerIds.includes(removal.player_id));
+        }
+      } else if (removal.kind === "season" || removal.kind === "match") {
+        const removedMatches = new Set(data?.matches.filter((match) =>
+          removal.kind === "season" ? match.season_id === removal.season_id : match.id === removal.match_id,
+        ).map(({ id }) => id));
+        for (const set of data?.sets ?? []) {
+          if (removedMatches.has(set.match_id)) histories.current.delete(set.id);
+        }
+      }
+      await load();
+    });
+    return failure;
+  }
+
+  if (!data) return <main>
+    <h1>Volley Recorder</h1>
+    {error ? <><p className="error" role="alert">{error}</p>
+      <button disabled={busy} onClick={() => void run(async () => { await load(); })}>Retry</button></> : <p role="status">Opening local database…</p>}
+  </main>;
+
+  const openMatchSummary = data.matches.find(({ id }) => id === opened?.matchId);
+  if (opened && openMatchSummary) {
+    return <MatchWorkspace key={opened.matchId} match={openMatchSummary} initial={opened.initial} overview={data}
+      histories={histories.current} busy={busy} error={error} run={run} reload={load}
+      clearError={() => setError("")} onBack={() => { setOpened(undefined); setError(""); }} />;
+  }
+
+  const season = data.seasons.find(({ id }) => id === seasonId) ?? data.seasons[0];
+  const detailSeason = data.seasons.find(({ id }) => id === detail?.seasonId);
+  const detailPlayer = detail?.kind === "player" ? data.players.find(({ id }) => id === detail.playerId) : undefined;
+  const detailMembership = data.memberships.find(({ season_id, player_id }) =>
+    season_id === detailSeason?.id && player_id === detailPlayer?.id,
+  );
+  return <main>
+    {busy && <p role="status">Working…</p>}
+    {error && <p className="error" role="alert">{error}</p>}
+    {detail?.kind === "season" && detailSeason && <SeasonEditor season={detailSeason} busy={busy}
+      onSave={changeDirectory} onCancel={() => openDetail()} />}
+    {detail?.kind === "player" && detailPlayer && detail.view !== "edit" && <>
+      {detail.view === "summary" ? <>
+        <button disabled={busy} onClick={() => openDetail()}>
+          {detail.origin === "directory" ? "Back to players" : "Back to season roster"}
+        </button>
+        <PlayerSummary player={detailPlayer} players={data.players} season={detailSeason} membership={detailMembership} busy={busy}
+          onEdit={() => openDetail({ ...detail, view: "edit", fromSummary: true })}
+          onCompare={() => openDetail({ ...detail, view: "compare" })}
+          onViewPlayer={(playerId) => openDetail({ ...detail, playerId })} />
+        <PlayerManagement key={`${detailPlayer.id}:${detailSeason?.id}`} player={detailPlayer} overview={data}
+          target={detailSeason} busy={busy} onChange={changeDirectory} onRemove={removeRecord} />
+      </> : <>
+        <button onClick={() => openDetail({ ...detail, view: "summary" })}>Back to player summary</button>
+        <h1>Player comparison</h1>
+      </>}
+      <PlayerReporting player={detailPlayer} players={data.players} season={detailSeason} seasons={data.seasons}
+        compare={detail.view === "compare"} initialSelection={detail.reportSelection} />
+    </>}
+    {detail?.kind === "player" && detailPlayer && detail.view === "edit" &&
+      <PlayerEditor player={detailPlayer} season={detailSeason} membership={detailMembership} busy={busy}
+        roles={data.roles}
+        onSave={changeDirectory} onCancel={() => openDetail(detail.fromSummary ? { ...detail, view: "summary" } : undefined)} />}
+    {detail && (detail.kind === "season" ? !detailSeason : !detailPlayer) &&
+      <button disabled={busy} onClick={() => openDetail()}>Back</button>}
+    <div hidden={detail !== undefined}>
+      <header className="app-header">
+        <div className="app-brand"><CourtMark /><h1>Volley Recorder</h1></div>
+        <nav className="app-nav" aria-label="Workspace pages">
+          {([["matches", "Matches"], ["players", "Players"], ["settings", "Settings"]] as const).map(([id, label]) =>
+            <button key={id} aria-pressed={screen === id} disabled={busy}
+              onClick={() => { setScreen(id); setError(""); }}>{label}</button>)}
+        </nav>
+      </header>
+      {screen === "settings" && <Settings data={data} busy={busy}
+        onPreferences={async (next) => {
+          let saved = false;
+          await run(async () => {
+            await desktop.savePreferences(next);
+            setData((current) => current && { ...current, preferences: next });
+            saved = true;
+          });
+          return saved;
+        }}
+        onShortcuts={(shortcuts) => void run(async () => {
+          await desktop.saveShortcuts(shortcuts);
+          setData((current) => current && { ...current, shortcuts });
+        })}
+        onRole={async (change) => {
+          let failure: string | null = "Settings are busy. Try again.";
+          await run(async () => {
+            try {
+              await desktop.changeRole(change);
+              await load();
+              failure = null;
+            } catch (error) {
+              failure = String(error);
+            }
+          });
+          return failure;
+        }} />}
+      {screen === "players" && <PlayerDirectory overview={data} busy={busy}
+        onOpen={(playerId) => openDetail({ kind: "player", playerId, view: "summary", origin: "directory" })}
+        onCreated={(playerId) => void run(async () => {
+          await load();
+          openDetail({ kind: "player", playerId, view: "summary", origin: "directory" });
+        })} />}
+      {screen === "matches" && <MatchesPage overview={data} season={season} busy={busy} run={run} reload={load}
+        onSeason={setSeasonId} onOpen={openMatch} onRemove={removeRecord} onChange={changeDirectory}
+        onEditSeason={(id) => { setSeasonId(id); openDetail({ kind: "season", seasonId: id }); }}
+        onPlayerSummary={(playerId, seasonId, reportSelection) =>
+          openDetail({ kind: "player", playerId, seasonId, reportSelection, view: "summary", origin: "roster" })}
+        onEditPlayer={(playerId, seasonId) => openDetail({ kind: "player", playerId, seasonId, view: "edit", origin: "roster" })} />}
+    </div>
+  </main>;
+}
