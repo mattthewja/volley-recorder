@@ -53,10 +53,6 @@ distinct from a volleyball role such as setter or libero.
 The assignment of **Players** to **Court positions** in a set at the
 moment being recorded. Positions can be vacant.
 
-**Starting lineup**:
-The assignment of **Players** to **Court positions** at the start of a
-set, distinct from the **Current lineup**.
-
 **Bench**:
 The **Players** available on the **Match roster** who do not occupy a
 **Court position** in the **Current lineup**.

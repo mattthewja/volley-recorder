@@ -214,16 +214,16 @@ even where there is no player-set row, so participation totals use the
 team's complete in-scope set list.
 
 [`010_set_lineups.sql`](src-tauri/migrations/010_set_lineups.sql) adds
-per-set lineup snapshots and their occupied court positions. A separate
-starting snapshot remains available when the current lineup changes.
-Lineup writes compare the last snapshot revision and save positions in
-one transaction. Roster changes append a vacancy when an assigned player
-becomes unavailable. Court changes do not create statistical observations
-or alter existing ones; an available bench player without a set row is
-included in Record and gets a row when an actual edit requires it.
+per-set lineup snapshots and their occupied court positions. The court
+reads the latest arrangement, skipping starting snapshots from older
+previews. Lineup writes compare the current revision and save positions
+in one transaction. Roster changes append a vacancy when an assigned player
+becomes unavailable. Court changes do not create statistical observations;
+an available bench player without a set row is included in Record and
+gets a row when an actual statistical edit requires it.
 
 [`011_role_abbreviations_and_rotation.sql`](src-tauri/migrations/011_role_abbreviations_and_rotation.sql)
 adds optional unique role abbreviations and marks rotation snapshots.
-Rotate derives the new positions from the persisted lineup after checking
-the revision. The card resolves abbreviations against the match position
-label without changing the match snapshot.
+Both rotation directions derive the new positions from the persisted
+lineup after checking the revision. The card resolves abbreviations against
+the match position label without changing the match snapshot.

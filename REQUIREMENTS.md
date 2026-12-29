@@ -19,7 +19,7 @@
 - Actions increment corresponding raw counters; totals/averages recomputed. An attack outcome updates one context/outcome counter and all dependent derived metrics automatically.
 - Direct correction and session undo/redo for player counts, rotation/score and related changes. Entry history survives restart; undo/redo does not.
 - Score tracking is optional and independent of player statistics. Rotation details are optional and edited manually. A score change must not advance a rotation or change its tallies.
-- Optional starting lineup and simple replacements; no enforcement of volleyball substitution rules. Never require a lineup before recording.
+- Optional visual lineup and simple replacements; no enforcement of volleyball substitution rules. Never require a lineup before recording.
 - Record whatever is observed; no compulsory rally reconstruction, stats completeness or inferred assists/points. Manual set completion; warnings optional/nonblocking; reopen/edit freely.
 - Player-set notes; optional set/match/competition notes. Auto-save each successful change and indicate actual save failures.
 
@@ -108,7 +108,7 @@ See [approved workflow decisions](DECISIONS.md#season-player-and-match-navigatio
 | **Find settings and manage roles:** As an operator, I want clearly separated settings and role management where I work with players. | Preview Graphics & audio changes immediately, then save or discard them. Switch between sections without losing drafts and use the shared role editor without losing unfinished player edits. |
 | **Recognize jersey numbers at a glance:** As an operator, I want jersey numbers shown inside a jersey so I can distinguish them from names, IDs, and stats. | A saved jersey `02` appears inside a jersey in the season roster, Record, and Match Review. Editing shows the value inside the same shape and preserves the leading zero. |
 | **Record from a visual lineup:** As an operator, I want to see and select players on an overhead half-court or bench without being required to enter a lineup. | An empty set shows the court and available bench players. Selecting a player highlights them and routes existing recorder actions to them. |
-| **Rotate and correct the lineup:** As an operator, I want to rotate, swap positions, and bring players in and out visually. | A rotation advances occupied and vacant positions. A replacement exchanges court and bench positions, survives reopening, and can be undone without changing recorded stats. A starting lineup remains reviewable separately. |
+| **Rotate and correct the lineup:** As an operator, I want to rotate, swap positions, and bring players in and out visually. | Rotate turns occupied and vacant positions clockwise, and Counter-rotate reverses it in one step. Court and bench changes are visual only, leave saved stats intact, and the current positions survive reopening. |
 | **Identify players from the lineup:** As an operator, I want court and bench cards to show who's there and what position they play. | Both cards show jersey and name inside a circle, with the position at its edge. A blank abbreviation uses the full position name with ellipsis where necessary. Saving a duplicate role name or abbreviation shows an explanation while retaining the draft. |
 
 See the [approved visual lineup decisions](DECISIONS.md#visual-lineups-approved-for-development).

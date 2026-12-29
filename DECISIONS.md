@@ -319,12 +319,12 @@ cover these decisions:
   available. Clicking an available player, on court or on the bench,
   selects them without moving them or changing participation.
 - Court and bench players use the same card: jersey and name inside, with
-  a role label at the edge. Court positions keep their numbers. An omitted
+  the role badge attached outside the bottom edge. Court positions keep their numbers. An omitted
   short role name falls back to the full name with overflow ellipsis.
 - A set's current lineup allows vacancies. A new set starts empty and may
   copy the previous set's final positions, skipping unavailable players.
-  **Save starting lineup** captures a separate snapshot; a later
-  correction to the snapshot leaves the current lineup and stats intact.
+  The court is a visual aid for tracking positions and selecting players.
+  There is no separate starting-lineup workflow (supersedes that part of R2.05).
 - The bench contains available match-roster players without a court
   position. When a player becomes unavailable, vacate their current
   position without changing historical lineup entries or stats. Restoring
@@ -333,8 +333,7 @@ cover these decisions:
   Alt+drag is a shortcut. An occupied slot swaps players; a vacant slot
   accepts a player; moving to the bench leaves a vacancy. Invalid drops do
   not save. Each valid move saves immediately; **Done** exits edit mode.
-- **Rotate** advances the six physical positions, including vacancies, and
-  keeps the same player selected. Lineup changes are reviewable after
-  reopening the set and undoable separately from recording actions.
-  Lineups, scores, player counts, participation, and manual rotation tallies
-  do not update one another.
+- Clockwise and counterclockwise controls turn all six positions, including
+  vacancies, and keep the same player selected. The current arrangement
+  reopens with the set. Moving or turning cards does not edit scores,
+  player counts, participation, or manual rotation tallies.

@@ -8,14 +8,6 @@ use super::{find_set, match_roster, Result, Set, Store};
 type Positions = [Option<i64>; 6];
 
 #[derive(Debug, Serialize)]
-pub struct LineupSnapshot {
-    id: i64,
-    kind: String,
-    saved_at: String,
-    positions: Positions,
-}
-
-#[derive(Debug, Serialize)]
 pub struct PreviousLineup {
     set_number: i64,
     positions: Positions,
@@ -25,9 +17,7 @@ pub struct PreviousLineup {
 pub struct SetLineup {
     pub revision: i64,
     pub current: Positions,
-    pub starting: Option<Positions>,
     pub previous: Option<PreviousLineup>,
-    pub history: Vec<LineupSnapshot>,
 }
 
 #[derive(Deserialize)]
@@ -42,9 +32,9 @@ pub struct LineupChange {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum LineupEdit {
     Current { positions: Positions },
-    Starting { positions: Positions },
     CopyPrevious,
     Rotate,
+    CounterRotate,
 }
 
 impl Store {
@@ -58,36 +48,36 @@ impl Store {
             return Err("This lineup changed. Reopen the set before editing it again.".into());
         }
         let available = available_players(&tx, set.match_id)?;
-        let rotated = matches!(change.edit, LineupEdit::Rotate);
-        let (kind, positions, prior) = match change.edit {
-            LineupEdit::Current { positions } => ("current", positions, Some(before.current)),
-            LineupEdit::Starting { positions } => ("starting", positions, before.starting),
+        let rotated = matches!(change.edit, LineupEdit::Rotate | LineupEdit::CounterRotate);
+        let (kind, positions) = match change.edit {
+            LineupEdit::Current { positions } => ("current", positions),
             LineupEdit::CopyPrevious => {
                 let source = before
                     .previous
                     .ok_or("The previous set has no available lineup to copy.")?;
-                ("copy", source.positions, Some(before.current))
+                ("copy", source.positions)
             }
             LineupEdit::Rotate => {
                 let mut positions = before.current;
                 positions.rotate_left(1);
-                ("current", positions, Some(before.current))
+                ("current", positions)
+            }
+            LineupEdit::CounterRotate => {
+                let mut positions = before.current;
+                positions.rotate_right(1);
+                ("current", positions)
             }
         };
         let mut seen = BTreeSet::new();
-        for (index, player) in positions.iter().enumerate() {
-            if let Some(id) = player {
-                if !seen.insert(*id) {
-                    return Err("A player can occupy only one court position.".into());
-                }
-                let retained_starter =
-                    kind == "starting" && prior.is_some_and(|slots| slots[index] == *player);
-                if !available.contains(id) && !retained_starter {
-                    return Err("This player is no longer available for this match.".into());
-                }
+        for id in positions.iter().flatten() {
+            if !seen.insert(*id) {
+                return Err("A player can occupy only one court position.".into());
+            }
+            if !available.contains(id) {
+                return Err("This player is no longer available for this match.".into());
             }
         }
-        if prior != Some(positions) {
+        if before.current != positions {
             append(&tx, set.id, kind, positions, rotated)?;
         }
         let lineup = read(&tx, &set)?;
@@ -97,40 +87,11 @@ impl Store {
 }
 
 pub(super) fn read(conn: &Connection, set: &Set) -> Result<SetLineup> {
-    let mut statement = conn.prepare(
-        "SELECT ls.id, CASE WHEN ls.rotated THEN 'rotate' ELSE ls.kind END, ls.saved_at, lp.position, lp.player_id
-         FROM lineup_snapshots ls LEFT JOIN lineup_positions lp ON lp.snapshot_id = ls.id
-         WHERE ls.set_id = ? ORDER BY ls.id DESC, lp.position",
-    )?;
-    let mut rows = statement.query([set.id])?;
-    let mut history: Vec<LineupSnapshot> = Vec::new();
-    while let Some(row) = rows.next()? {
-        let id = row.get(0)?;
-        if history.last().is_none_or(|last| last.id != id) {
-            history.push(LineupSnapshot {
-                id,
-                kind: row.get(1)?,
-                saved_at: row.get(2)?,
-                positions: Positions::default(),
-            });
-        }
-        if let Some(position) = row.get::<_, Option<u8>>(3)? {
-            history.last_mut().unwrap().positions[usize::from(position - 1)] = Some(row.get(4)?);
-        }
-    }
-    let previous = previous_lineup(conn, set)?;
+    let (revision, current) = latest_current(conn, set.id)?.unwrap_or_default();
     Ok(SetLineup {
-        revision: history.first().map_or(0, |entry| entry.id),
-        current: history
-            .iter()
-            .find(|entry| entry.kind != "starting")
-            .map_or_else(Positions::default, |entry| entry.positions),
-        starting: history
-            .iter()
-            .find(|entry| entry.kind == "starting")
-            .map(|entry| entry.positions),
-        previous,
-        history,
+        revision,
+        current,
+        previous: previous_lineup(conn, set)?,
     })
 }
 
@@ -143,7 +104,7 @@ fn previous_lineup(conn: &Connection, set: &Set) -> Result<Option<PreviousLineup
     let Some((id, set_number)) = previous else {
         return Ok(None);
     };
-    let Some(positions) = latest_current(conn, id)? else {
+    let Some((_, positions)) = latest_current(conn, id)? else {
         return Ok(None);
     };
     let positions = retain_available(positions, &available_players(conn, set.match_id)?);
@@ -168,7 +129,8 @@ fn retain_available(positions: Positions, available: &BTreeSet<i64>) -> Position
     positions.map(|player| player.filter(|id| available.contains(id)))
 }
 
-fn latest_current(conn: &Connection, set_id: i64) -> Result<Option<Positions>> {
+fn latest_current(conn: &Connection, set_id: i64) -> Result<Option<(i64, Positions)>> {
+    // Starting snapshots written by older previews remain separate from the displayed lineup.
     let id: Option<i64> = conn.query_row(
         "SELECT id FROM lineup_snapshots WHERE set_id = ? AND kind <> 'starting' ORDER BY id DESC LIMIT 1",
         [set_id], |row| row.get(0),
@@ -181,7 +143,7 @@ fn latest_current(conn: &Connection, set_id: i64) -> Result<Option<Positions>> {
     while let Some(row) = rows.next()? {
         positions[usize::from(row.get::<_, u8>(0)? - 1)] = Some(row.get(1)?);
     }
-    Ok(Some(positions))
+    Ok(Some((id, positions)))
 }
 
 fn append(
@@ -214,7 +176,7 @@ pub(super) fn clear_unavailable(conn: &Connection, match_id: i64) -> Result<()> 
         .collect::<rusqlite::Result<Vec<i64>>>()?;
     let available = available_players(conn, match_id)?;
     for set_id in set_ids {
-        if let Some(before) = latest_current(conn, set_id)? {
+        if let Some((_, before)) = latest_current(conn, set_id)? {
             let after = retain_available(before, &available);
             if after != before {
                 append(conn, set_id, "availability", after, false)?;

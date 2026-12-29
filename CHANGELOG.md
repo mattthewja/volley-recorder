@@ -8,10 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- An optional visual half-court for player selection, starting lineups, and
-  bench replacements. Saved placements and lineup history reopen with the set.
-- Drag court and bench cards to change the lineup, or rotate the six court
-  positions clockwise. Cards show jersey, name, and an optional role abbreviation.
+- An optional visual half-court for player selection and bench replacements.
+  The current arrangement reopens with the set.
+- Drag court and bench cards, or turn the six positions clockwise or
+  counterclockwise. Cards show jersey and name with a position badge on the edge.
 - Sortable season roster statistics with participation, shared report filters,
   and a link to each player's summary in the same scope.
 - Direct player addition and roster copying from the season workspace.

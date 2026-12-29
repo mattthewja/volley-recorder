@@ -1486,20 +1486,34 @@ mod tests {
             store.recording(first).unwrap().players[0].stats,
             PlayerStats::default()
         );
-        let starting = store
-            .change_lineup(LineupChange {
-                set_id: first,
-                revision: initial.revision,
-                edit: LineupEdit::Starting { positions },
-            })
+        store
+            .0
+            .execute(
+                "INSERT INTO lineup_snapshots(set_id, kind) VALUES (?, 'starting')",
+                [first],
+            )
             .unwrap();
+        let legacy_starting = store.0.last_insert_rowid();
+        store
+            .0
+            .execute(
+                "INSERT INTO lineup_positions(snapshot_id, position, player_id) VALUES (?, 1, ?)",
+                params![legacy_starting, player],
+            )
+            .unwrap();
+        let resumed = store
+            .open_recording(match_id, Some(first))
+            .unwrap()
+            .unwrap();
+        assert_eq!(resumed.lineup.current, positions);
+        assert_eq!(resumed.lineup.revision, initial.revision);
         action(&mut store, first, player, "ace");
         let mut moved = empty;
         moved[5] = Some(player);
         store
             .change_lineup(LineupChange {
                 set_id: first,
-                revision: starting.revision,
+                revision: initial.revision,
                 edit: LineupEdit::Current { positions: moved },
             })
             .unwrap();
@@ -1518,7 +1532,6 @@ mod tests {
             })
             .unwrap();
         assert_eq!(copied.current, moved);
-        assert_eq!(copied.starting, None);
 
         drop(store);
         let mut store = Store::open(&path).unwrap();
@@ -1527,8 +1540,10 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(resumed.lineup.current, moved);
-        assert_eq!(resumed.lineup.starting, Some(positions));
-        assert_eq!(resumed.lineup.history.len(), 3);
+        assert!(store.0.query_row(
+            "SELECT EXISTS(SELECT 1 FROM lineup_positions WHERE snapshot_id = ? AND position = 1 AND player_id = ?)",
+            params![legacy_starting, player], |row| row.get::<_, bool>(0),
+        ).unwrap());
         assert_eq!(resumed.recording.players[0].stats.count("ace"), 1);
 
         let before = match_roster(&store.0, match_id).unwrap();
@@ -1555,8 +1570,6 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(reopened.lineup.current, empty);
-        assert_eq!(reopened.lineup.starting, Some(positions));
-        assert_eq!(reopened.lineup.history.len(), 4);
         assert_eq!(reopened.recording.players[0].stats.count("ace"), 1);
         assert_eq!(
             store
@@ -1631,7 +1644,7 @@ mod tests {
     }
 
     #[test]
-    fn clockwise_rotation_moves_vacancies_without_changing_starting_lineup_or_stats() {
+    fn counter_rotation_reverses_clockwise_rotation_without_changing_stats() {
         use super::lineups::LineupEdit;
 
         let mut store = Store::open(Path::new(":memory:")).unwrap();
@@ -1645,18 +1658,11 @@ mod tests {
                 edit: LineupEdit::Current { positions },
             })
             .unwrap();
-        let starting = store
-            .change_lineup(LineupChange {
-                set_id,
-                revision: current.revision,
-                edit: LineupEdit::Starting { positions },
-            })
-            .unwrap();
         action(&mut store, set_id, player, "ace");
         let rotated = store
             .change_lineup(LineupChange {
                 set_id,
-                revision: starting.revision,
+                revision: current.revision,
                 edit: LineupEdit::Rotate,
             })
             .unwrap();
@@ -1664,16 +1670,19 @@ mod tests {
             rotated.current,
             [None, None, None, None, None, Some(player)]
         );
-        assert_eq!(rotated.starting, Some(positions));
-        assert_eq!(
-            serde_json::to_value(&rotated.history[0]).unwrap()["kind"],
-            "rotate"
-        );
+        let restored = store
+            .change_lineup(LineupChange {
+                set_id,
+                revision: rotated.revision,
+                edit: LineupEdit::CounterRotate,
+            })
+            .unwrap();
+        assert_eq!(restored.current, positions);
         let opened = store
             .open_recording(match_id, Some(set_id))
             .unwrap()
             .unwrap();
-        assert_eq!(opened.lineup.current, rotated.current);
+        assert_eq!(opened.lineup.current, positions);
         assert_eq!(opened.recording.players[0].stats.count("ace"), 1);
     }
 

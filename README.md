@@ -117,12 +117,11 @@ Record findings in the [end-user validation checklist](END_USER_VALIDATION.md).
    on the bench to move them off court, or on a bench player to swap them.
    Each move saves immediately. Choose **Done** to return to
    recording, or use **Alt+drag** to move a player without entering edit mode.
-3. Use **Save starting lineup** to keep a separate snapshot. Changes to the
-   current court do not rewrite it. Expand **Lineup history** for saved moves.
-4. Add another set to start empty again, or copy the previous set's lineup.
+3. Add another set to start empty again, or copy the previous set's lineup.
    **Hide court** keeps the roster list available.
-5. Use **Rotate** to advance the court clockwise, including vacant
-   positions. The bench and the selected player stay the same.
+4. Use the two rotation arrows to turn the court clockwise or
+   counterclockwise, including the vacant positions. The bench and the
+   selected player stay the same.
 
 Court and bench cards show the player's name, jersey, and position. Set
 optional position abbreviations in **Players → Manage roles**. Without an

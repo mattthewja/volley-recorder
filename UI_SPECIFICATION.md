@@ -35,15 +35,16 @@ Set notes | player notes | rotation totals / manual entry | Undo / Redo | Comple
 - Record visual feedback (e.g. last action + player and changed count); do not use blocking dialogs for routine entry. Action buttons identify actual outcome; do not confuse ace with receive 0.
 - Grid raw counts editable, derived totals visually differentiated; attack matrix accessible for correction. Commit nonnegative integers; cancel invalid edits; support clear reset to 0 explicitly. Do not edit derived totals directly.
 - Optional scoreboard separate from player recording. Explicit Our point / Opponent point. Use a labeled show/hide control for the manual rotation table. Unknown score/rotation is allowed; recording a point must not change rotation tallies.
-- Optional starting lineup and simple replacements, players without lineup remain selectable. Participation played/DNP/unknown.
+- Optional visual lineup and simple replacements; players without a court
+  position remain selectable. Participation is Played, DNP, or Unknown.
 - Record shows an overhead half-court by default, with six numbered positions,
   court markings, and a bench. Court and bench share circular cards with the
-  player's name and jersey inside and a position label along the edge.
+  player's name and jersey inside and a position badge attached outside the circle.
   Click to select for recording. **Edit lineup** supports drag-and-drop and
   select-and-place. **Alt+drag** moves a player without entering edit mode.
-  **Rotate** advances all six court positions clockwise, including vacancies.
-  **Save starting lineup** records a separate snapshot. Current moves and
-  rotations save immediately and appear in **Lineup history**.
+  The rotation arrows turn all six positions clockwise or counterclockwise,
+  including vacancies. The court shows the current arrangement without
+  inline usage instructions or a separate starting-lineup workflow.
 - Edit match availability from Recorder. Adding a player makes them
   available to the open set and new sets. Mark a removed player with prior
   set data as off roster: direct corrections remain available, but new

@@ -362,7 +362,11 @@ into the player summary. No schema change was needed.
       Verified 27 Rust tests, 19 TypeScript tests, and an isolated Windows
       v10-to-v11 smoke run covering drag, Alt+drag, clockwise rotation,
       shared cards, role label fallback, duplicate dialogs, and restart.
-- [ ] Add independent lineup undo without touching recorded stats.
+- [x] Simplify the court to visual tracking and player selection. Remove
+      inline guides and starting-lineup controls, position the role badge
+      outside the circle, and add one-step counter-rotation. Verified in
+      WebView2 with keyboard rotation, drag and Alt+drag, and unchanged
+      scores, stats, and player selection after turning both ways.
 
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.
