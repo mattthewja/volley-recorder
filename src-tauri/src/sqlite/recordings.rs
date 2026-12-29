@@ -242,20 +242,6 @@ impl Store {
                 }
                 stats.set_count(&counter, after)
             })?,
-            Edit::Reclassify {
-                player_id,
-                from,
-                to,
-                amount,
-            } => {
-                if from == to || amount == 0 {
-                    return Err("Choose different bins and a positive count.".into());
-                }
-                change_player(&tx, &set, player_id, "reclassify", |stats| {
-                    stats.move_out(&from, amount)?;
-                    stats.move_in(&to, amount)
-                })?
-            }
             Edit::Correct {
                 entry_id,
                 player_id,
@@ -443,7 +429,7 @@ fn travel(conn: &Connection, set: &Set, target: i64, undo: bool) -> Result<i64> 
     let changed = conn.execute(
         "UPDATE entry_history AS h SET undone = ?1
          WHERE h.id = ?2 AND h.set_id = ?3 AND h.undone != ?1
-         AND h.kind IN ('action', 'adjust_count', 'reclassify', 'correct', 'participation')
+         AND h.kind IN ('action', 'adjust_count', 'correct', 'participation')
          AND NOT EXISTS (SELECT 1 FROM entry_history c WHERE c.related_id = h.id
                          AND c.kind = 'correct' AND NOT c.undone)
          AND (?1 OR h.kind != 'correct' OR EXISTS (

@@ -89,8 +89,7 @@ controls. Color and labels identify action categories and edit types.
 Corrections reuse the existing correction dialog; opening the log does not
 change player selection or suspend recording shortcuts.
 **Correct…** on an effective entry opens its set and a correction dialog.
-Raw cell edits and bulk reclassification remain available for adjusting
-totals without selecting an earlier action.
+Raw cell edits adjust totals without selecting an earlier action.
 
 New seasons, players and matches open separate creation dialogs from their
 lists. The Players directory and season roster open the same read-only

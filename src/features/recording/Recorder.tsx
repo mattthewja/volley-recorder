@@ -165,18 +165,6 @@ export function Recorder({ setId, view, initial, lineup, players, matchRoster, r
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  function moveAttack(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (selectedId === null) return;
-    const form = new FormData(event.currentTarget);
-    const from = statGroups[0].actions.find(([id]) => id === form.get("from"));
-    const to = statGroups[0].actions.find(([id]) => id === form.get("to"));
-    if (!from || !to) return;
-    const amount = Number(form.get("amount"));
-    enqueue(() => recordEdit({ kind: "reclassify", player_id: selectedId, from: from[0], to: to[0], amount },
-      `${selectedLabel}: Moved ${amount} from ${from[1]} to ${to[1]}`));
-  }
-
   function correctAction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!correction || running.current) return;
@@ -354,20 +342,6 @@ export function Recorder({ setId, view, initial, lineup, players, matchRoster, r
             </tbody>
           </table>
         </div>
-        {recording.players.length > 0 && <section aria-labelledby="reclassify-heading">
-          <h3 id="reclassify-heading">Reclassify attack counts</h3>
-          <form className="toolbar" onSubmit={moveAttack}>
-            <label>Player <select value={selected?.id ?? ""} required onChange={(event) =>
-              setSelectedId(event.target.value ? Number(event.target.value) : null)}>
-              <option value="">Select a player</option>
-              {recording.players.map(({ id }) => <option key={id} value={id}>{labels.get(id)}</option>)}
-            </select></label>
-            <label>From <select name="from">{statGroups[0].actions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-            <label>To <select name="to">{statGroups[0].actions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-            <label>Count <input name="amount" type="number" min="1" max={maxCount} defaultValue="1" required /></label>
-            <button disabled={!selected}>Move counts</button>
-          </form>
-        </section>}
       </section>}
     </>
   );

@@ -41,12 +41,6 @@ pub enum Edit {
         before: u32,
         after: u32,
     },
-    Reclassify {
-        player_id: i64,
-        from: String,
-        to: String,
-        amount: u32,
-    },
     Correct {
         entry_id: i64,
         player_id: i64,

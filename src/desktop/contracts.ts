@@ -53,7 +53,6 @@ export type RecordRemoval =
 export type SaveEditRequest =
   | { kind: "action"; player_id: number; counter: Counter }
   | { kind: "adjust_count"; player_id: number; counter: Counter; before: number; after: number }
-  | { kind: "reclassify"; player_id: number; from: Counter; to: Counter; amount: number }
   | { kind: "correct"; entry_id: number; player_id: number; counter: Counter }
   | { kind: "participation"; player_id: number; before: Participation; after: Participation }
   | { kind: "notes"; player_id: number | null; before: string; after: string }

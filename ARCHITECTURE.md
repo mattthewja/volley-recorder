@@ -4,7 +4,7 @@ Approved stack: Tauri 2, React, TypeScript, SQLite; Windows/macOS. Everything be
 ## Modules
 - UI (React): pages and reusable components; state displays committed aggregates, optimistic entry only if rollback and failure visible.
 - Domain (pure TypeScript): typed counter definitions, calculation/aggregation, validations, metric labels and formatting. No IO; reuse for reports, recorder, Excel snapshots. Separate display rounding from computation.
-- Application services: commands for increment/edit/reclassify, point tracking, roster/competition CRUD, report queries, session command history.
+- Application services: commands for increments, raw-count edits, linked corrections, point tracking, roster/competition CRUD, report queries, and session command history.
 - Persistence: SQLite via narrowly scoped Tauri/Rust commands or supported SQL integration; enforce constraints and atomic write transaction. One authoritative persistent data model.
 - Desktop services: file dialogs, backup/restoration, XLSX creation, settings. Proposed Vite, Vitest, ExcelJS, Recharts; confirm platform compatibility, pin dependencies and document setup. Do not add a server or API.
 - Tests alongside domain and services; integration tests with temporary database and synthetic identities.
@@ -178,12 +178,14 @@ entries are synthesized for older counts.
 
 New actions increment one counter. Raw-count edits compare the previous cell
 value and record the replacement without linking it to an earlier action.
-Bulk reclassification moves counts between bins without choosing earlier
-entries. A linked correction targets an effective action or correction in
+A linked correction targets an effective action or correction in
 the same set and moves one count from the current source to a new player,
 outcome or both. Both sides and the link commit in the same immediate SQLite
 transaction. The active end of the correction chain can change when a
 correction is undone or redone.
+
+Schema v13 removes the retired bulk reclassification entries and their
+associated Undo/Redo entries. Saved counts are unchanged.
 
 Undo/Redo stacks are in app memory per set. For statistical changes, they
 hold entry IDs and move only after the database compares the affected values

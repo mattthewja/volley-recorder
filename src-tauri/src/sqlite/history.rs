@@ -34,7 +34,7 @@ pub fn recent(conn: &Connection, set: &Set) -> Result<Vec<HistoryEntry>> {
     read_entries(
         conn,
         "match_id = ?1 AND set_id = ?2
-         AND kind IN ('action', 'adjust_count', 'reclassify', 'correct', 'participation', 'undo', 'redo')",
+         AND kind IN ('action', 'adjust_count', 'correct', 'participation', 'undo', 'redo')",
         set.match_id,
         Some(set.id),
         12,
