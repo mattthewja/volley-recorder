@@ -12,6 +12,7 @@ import {
 import { initialReportSelection, usePlayerReport, type ReportSelection } from "../players/reportSelection";
 import { rosterFields } from "../players/rosterCopy";
 import { RemoveSeasonMembership } from "../players/RemoveSeasonMembership";
+import { RosterRowActions } from "./RosterRowActions";
 import { emptyRosterFilters, filterSeasonRoster, rosterFilterFields, rosterFilterOptions, type RosterFilters, type RosterPlayer } from "./seasonRosterFilters";
 
 const noRosterMatches = "No players match the roster filters.";
@@ -88,12 +89,10 @@ export function SeasonRoster({ season, seasons, memberships, players, roles, bus
               id === "position" && row.details.position ? <PositionBadge position={row.details.position}
                 color={positionColors.get(searchText(row.details.position))} /> : row.details[id] ?? "—"}
           </td>)}
-          <td><div className="toolbar">
-            <button disabled={busy} aria-label={`Edit details for ${row.label}`}
-              onClick={() => onEdit(row.player.id)}>Edit details</button>
-            <RemoveSeasonMembership key={season.id} playerId={row.player.id} playerLabel={row.label}
-              season={season} busy={busy} onRemove={onRemove} />
-          </div></td>
+          <td><RemoveSeasonMembership key={season.id} playerId={row.player.id} playerLabel={row.label}
+            season={season} busy={busy} onRemove={onRemove}
+            renderTrigger={(open) => <RosterRowActions playerLabel={row.label} busy={busy}
+              onEdit={() => onEdit(row.player.id)} onRemove={open} />} /></td>
         </tr>)}</tbody>
       </table>
     </div>}

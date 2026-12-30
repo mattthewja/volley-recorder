@@ -239,6 +239,8 @@ pub enum DirectoryChange {
     AddSeasonPlayers {
         season_id: i64,
         player_ids: Vec<i64>,
+        #[serde(default)]
+        imports: Vec<RosterCopyRow>,
     },
     CopyDetails {
         player_id: i64,
@@ -752,14 +754,30 @@ impl Store {
             DirectoryChange::AddSeasonPlayers {
                 season_id,
                 player_ids,
+                imports,
             } => {
+                let mut sources = BTreeMap::new();
+                for row in imports {
+                    if sources.insert(row.player_id, row).is_some() {
+                        return Err("Choose only one source season per player.".into());
+                    }
+                }
                 for player_id in player_ids {
+                    if let Some(row) = sources.remove(&player_id) {
+                        copy_roster_row(&tx, season_id, row, None, true)?;
+                        continue;
+                    }
                     ensure_player_selectable(&tx, player_id)?;
                     tx.execute(
                         "INSERT INTO season_roster(season_id, player_id) VALUES (?, ?)
                          ON CONFLICT(season_id, player_id) DO NOTHING",
                         params![season_id, player_id],
                     )?;
+                }
+                if !sources.is_empty() {
+                    return Err(
+                        "Select each player whose season details you want to import.".into(),
+                    );
                 }
             }
             DirectoryChange::Membership {
@@ -783,12 +801,12 @@ impl Store {
                     expected_source,
                     fields,
                 };
-                copy_roster_row(&tx, season_id, row, expected_target)?;
+                copy_roster_row(&tx, season_id, row, expected_target, false)?;
             }
             DirectoryChange::CopyRoster { season_id, rows } => {
                 for row in rows {
                     // Bulk setup never replaces an existing target membership.
-                    copy_roster_row(&tx, season_id, row, None)?;
+                    copy_roster_row(&tx, season_id, row, None, false)?;
                 }
             }
         }
@@ -3263,6 +3281,60 @@ mod tests {
     }
 
     #[test]
+    fn adds_existing_players_with_optional_imports_in_one_transaction() {
+        let mut store = Store::open(Path::new(":memory:")).unwrap();
+        let (_, imported) = sample_set(&mut store);
+        let source = store.overview().unwrap().seasons[0].id;
+        let target = store
+            .setup(Setup::Season {
+                name: "Earlier season".into(),
+                start_date: "2020-01-01".into(),
+            })
+            .unwrap();
+        let blank = store
+            .setup(Setup::Player {
+                profile: first_name_only("No source"),
+                season_id: None,
+            })
+            .unwrap();
+        let details = RosterDetails {
+            jersey: Some("07".into()),
+            ..RosterDetails::default()
+        };
+        store
+            .change_directory(DirectoryChange::Membership {
+                player_id: imported,
+                season_id: source,
+                details: details.clone(),
+            })
+            .unwrap();
+        let add = |expected_source| DirectoryChange::AddSeasonPlayers {
+            season_id: target,
+            player_ids: vec![blank, imported],
+            imports: vec![RosterCopyRow {
+                player_id: imported,
+                source_id: source,
+                expected_source,
+                fields: vec![RosterField::Jersey],
+            }],
+        };
+        assert!(store
+            .change_directory(add(RosterDetails::default()))
+            .is_err());
+        assert!(roster_details(&store.0, target, blank).unwrap().is_none());
+
+        store.change_directory(add(details.clone())).unwrap();
+        assert_eq!(
+            roster_details(&store.0, target, imported).unwrap(),
+            Some(details)
+        );
+        assert_eq!(
+            roster_details(&store.0, target, blank).unwrap(),
+            Some(RosterDetails::default())
+        );
+    }
+
+    #[test]
     fn resumes_a_match_and_reuses_set_numbers_without_reusing_identities() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("volley.sqlite3");
@@ -3489,24 +3561,30 @@ fn copy_roster_row(
     season_id: i64,
     row: RosterCopyRow,
     expected_target: Option<RosterDetails>,
+    allow_later_source: bool,
 ) -> Result<()> {
     ensure_player_selectable(tx, row.player_id)?;
     let eligible = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM seasons source, seasons target
          WHERE source.id = ?1 AND target.id = ?2 AND source.id <> target.id
-         AND source.start_date <= target.start_date)",
-        params![row.source_id, season_id],
+         AND (?3 OR source.start_date <= target.start_date))",
+        params![row.source_id, season_id, allow_later_source],
         |r| r.get::<_, bool>(0),
     )?;
     if !eligible {
-        return Err(
-            "The source season must be a different season dated on or before the target.".into(),
-        );
+        return Err(if allow_later_source {
+            "Choose a different season to import from."
+        } else {
+            "The source season must be a different season dated on or before the target."
+        }
+        .into());
     }
     let source = roster_details(tx, row.source_id, row.player_id)?;
     let target = roster_details(tx, season_id, row.player_id)?;
     if source.as_ref() != Some(&row.expected_source) || target != expected_target {
-        return Err("The roster details changed. Reload and preview the copy again.".into());
+        return Err(
+            "The roster details changed. Review your selections before trying again.".into(),
+        );
     }
     let adding = target.is_none();
     let mut details = target.unwrap_or_default();

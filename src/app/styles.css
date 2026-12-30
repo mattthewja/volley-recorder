@@ -480,6 +480,26 @@ kbd { display: inline-grid; place-items: center; min-width: 1.15rem; min-height:
 
 .data-panel > h2, .review-filter .section-heading { margin-bottom: 0.58rem; }
 .stat-filter, .roster-table { margin-block: 0.65rem; }
+.roster-actions-trigger { display: inline-grid; place-items: center; padding-inline: 0.45rem; }
+.roster-actions-overlay {
+  position: fixed;
+  margin: 0;
+  padding: 0.3rem;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: var(--control-radius);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.roster-actions-overlay:popover-open {
+  display: grid;
+  gap: 0.2rem;
+  animation: dialog-arrive var(--control-motion) var(--selection-easing);
+}
+.roster-actions-overlay button { text-align: start; }
+.existing-roster-player { padding: 0.45rem; border-bottom: 1px solid var(--edge); }
+.existing-roster-player .roster-source { margin-inline-start: 1.5rem; }
 .grid-scroll { overflow: auto; border: 1px solid var(--edge); border-radius: 0.63rem; background: var(--surface); }
 .grid-scroll table { min-width: 100%; }
 table { border-spacing: 0; text-align: left; font-variant-numeric: tabular-nums; }

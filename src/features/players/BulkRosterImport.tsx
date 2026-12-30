@@ -15,7 +15,7 @@ type Props = {
   onClose: (added?: number) => void;
 };
 
-export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Props) {
+export function BulkRosterImport({ overview, target, busy, onChange, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [sharedId, setSharedId] = useState("");
   const [useFallback, setUseFallback] = useState(true);
@@ -85,7 +85,7 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
     onClose(added);
   }
 
-  async function copy() {
+  async function importRoster() {
     setError("");
     const selected = includedRows.flatMap(({ player, source, fields }) => source ? [{
       player_id: player.id, source_id: source.season.id, expected_source: source.details, fields,
@@ -96,11 +96,11 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
     else close(selected.length);
   }
 
-  return <dialog ref={dialog} className="bulk-roster-dialog" aria-labelledby="bulk-copy-title" onCancel={(event) => {
+  return <dialog ref={dialog} className="bulk-roster-dialog" aria-labelledby="bulk-import-title" onCancel={(event) => {
     event.preventDefault();
     if (!busy) close();
   }}>
-    <h2 id="bulk-copy-title">Copy season roster</h2>
+    <h2 id="bulk-import-title">Import season roster</h2>
     <p>Target: {target.name} · {target.start_date}. Existing members are skipped. An included player with no fields selected is added without any season details.</p>
     {error && <p className="error" role="alert">{error}</p>}
     <div className="toolbar">
@@ -119,7 +119,7 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
       <button disabled={busy || !includedRows.length} onClick={() => setAllFields(allFields)}>Select all fields</button>
       <button disabled={busy || !includedRows.length} onClick={() => setAllFields([])}>Clear all fields</button>
     </div>
-    <div className="grid-scroll bulk-roster-grid" tabIndex={0} role="region" aria-label="Season roster copy preview">
+    <div className="grid-scroll bulk-roster-grid" tabIndex={0} role="region" aria-label="Season roster import preview">
       <table>
         <thead><tr>
           <th scope="col">Player</th>
@@ -132,7 +132,7 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
           {rosterFields.map(([id, label]) => {
             const available = includedRows.filter(({ source }) => source?.details[id] != null);
             return <th key={id} scope="col"><label className="inline">
-              <SelectionCheckbox label={`Copy ${label.toLowerCase()} for all included players`}
+              <SelectionCheckbox label={`Import ${label.toLowerCase()} for all included players`}
                 selected={available.filter(({ fields }) => fields.includes(id)).length}
                 total={available.length} disabled={busy} onChange={(checked) => setColumn(id, checked)} />
               {label}
@@ -162,7 +162,7 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
             </td>
             {rosterFields.map(([id, label]) => <td key={id}>
               {!player.archived && !existing && source?.details[id] != null ? <label className="inline">
-                <input type="checkbox" aria-label={`Copy ${label.toLowerCase()} for ${name}`} checked={included && fields.includes(id)}
+                <input type="checkbox" aria-label={`Import ${label.toLowerCase()} for ${name}`} checked={included && fields.includes(id)}
                   disabled={busy || !included} onChange={(event) => {
                     const retained = (choice.fields ?? allFields).filter((field) => field !== id);
                     setChoice(player.id, { fields: event.target.checked ? [...retained, id] : retained });
@@ -170,7 +170,7 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
                  {id === "jersey" ? <Jersey number={source.details.jersey} /> : source.details[id]}
               </label> : "—"}
             </td>)}
-            <td><SelectionCheckbox label={`Copy all fields for ${name}`} selected={included ? fields.length : 0}
+            <td><SelectionCheckbox label={`Import all fields for ${name}`} selected={included ? fields.length : 0}
               total={availableFields.length} disabled={busy || !included}
               onChange={(checked) => setChoice(player.id, { fields: checked ? allFields : [] })} /></td>
           </tr>;
@@ -181,7 +181,7 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
       {unresolved.length > 0 && ` ${unresolved.length} can be included by choosing a source.`}</p>
     <div className="toolbar">
       <button disabled={busy} onClick={() => close()}>Cancel</button>
-      <button disabled={busy || !includedRows.length} onClick={() => void copy()}>Copy selected players</button>
+      <button disabled={busy || !includedRows.length} onClick={() => void importRoster()}>Import selected players</button>
     </div>
   </dialog>;
 }

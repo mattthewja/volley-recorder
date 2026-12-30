@@ -151,9 +151,16 @@ switching views. Roster filters change which rows appear; the report’s
 scope and calculations are independent. The statistics view shares the
 player report filters and keeps each player visible while its wider columns scroll.
 
-Each Roster details row offers **Remove from season roster…**. Confirm the
+Each Roster details row has an ellipsis menu with **Edit details** and
+**Remove from season roster…**. Confirm the
 player and season before removing the membership. Keep the directory profile,
 other memberships, existing match rosters, and recorded statistics.
+
+**Add existing players…** lets operators select directory players and
+optionally import jersey, position, team role, and year from a different
+source season for each selected player. Preview the selected details.
+Players without a selected source are added with blank season details.
+**Import season roster…** retains automatic source selection and field choices.
 
 Use **Manage year options…** on the roster or in a season member’s edit form
 to add, rename, or remove choices. Start with **First year**, **Second year**,

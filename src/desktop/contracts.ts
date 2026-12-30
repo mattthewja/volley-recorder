@@ -50,7 +50,7 @@ export type DirectoryChange =
   | { kind: "archive_player"; player_id: number; archived: boolean }
   | { kind: "membership"; player_id: number; season_id: number; details: RosterDetails }
   | { kind: "add_membership"; player_id: number; season_id: number }
-  | { kind: "add_season_players"; season_id: number; player_ids: number[] }
+  | { kind: "add_season_players"; season_id: number; player_ids: number[]; imports?: RosterCopyRow[] }
   | ({ kind: "copy_details"; season_id: number; expected_target: RosterDetails | null } & RosterCopyRow)
   | { kind: "copy_roster"; season_id: number; rows: RosterCopyRow[] };
 

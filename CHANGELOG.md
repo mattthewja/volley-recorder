@@ -15,9 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Season rosters offer an editable catalog of academic or program year options.
 
 ### Changed
-- Remove a season membership directly from Roster details. Removal leaves the
+- Remove a season membership from the Roster details row menu. Removal leaves the
   player profile, existing match rosters, and recorded statistics intact.
-- Roster add, copy, and removal confirmations use toasts for successful actions.
+- Add existing players with optional season details from a different source
+  season for each player. **Import season roster** retains automatic source selection.
+- Roster add, import, and removal use toasts for successful actions.
 
 ## [0.1.0-preview.2] - 2026-12-30
 
