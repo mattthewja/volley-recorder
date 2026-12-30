@@ -531,20 +531,20 @@ dialog label.inline { white-space: normal; }
 .editor h1 { margin-bottom: 0.85rem; }
 .editor fieldset { display: grid; gap: 0.6rem; margin-block-end: 0.75rem; background: var(--surface); }
 .directory-actions { align-items: center; margin-block-start: 0.55rem; }
-.directory-filters { --filter-height: 2.4rem; align-items: start; margin-block: 0.65rem; }
-.directory-search { max-inline-size: 100%; }
-.directory-search input { inline-size: 13rem; }
-.directory-search input, .directory-filters > button { min-block-size: var(--filter-height); }
-.directory-filters details { margin: 0; border: 1px solid var(--edge); border-radius: var(--control-radius); background: var(--surface); }
-.directory-filters summary {
+.player-filters { --filter-height: 2.4rem; align-items: start; margin-block: 0.65rem; }
+.player-search { max-inline-size: 100%; }
+.player-search input { inline-size: 13rem; }
+.player-search input, .player-filters > button { min-block-size: var(--filter-height); }
+.player-filters details { margin: 0; border: 1px solid var(--edge); border-radius: var(--control-radius); background: var(--surface); }
+.player-filters summary {
   padding-inline: 0.6rem;
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 620;
   line-height: calc(var(--filter-height) - 2px);
 }
-.directory-filter-options { display: grid; gap: 0.35rem; padding: 0.25rem 0.6rem 0.6rem; }
-.directory-count { color: var(--muted); font-size: 0.875rem; margin-block-end: 0.35rem; }
+.player-filter-options { display: grid; gap: 0.35rem; padding: 0.25rem 0.6rem 0.6rem; }
+.player-filter-count { color: var(--muted); font-size: 0.875rem; margin-block-end: 0.35rem; }
 .directory-table thead button { white-space: nowrap; }
 .directory-position {
   display: inline-flex;

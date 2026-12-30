@@ -9,17 +9,87 @@ use super::{
 
 pub const APP_IDENTIFIER: &str = "app.volleyrecorder.demo";
 
-const PLAYERS: [(&str, &str, &str, &str, &str); 10] = [
-    ("Alex", "Morgan", "2", "Setter", "A team starter"),
-    ("Ben", "Carter", "5", "Outside hitter", "A team starter"),
-    ("Chris", "Lee", "7", "Outside hitter", "A team starter"),
-    ("Daniel", "Brooks", "9", "Opposite hitter", "A team starter"),
-    ("Ethan", "Reed", "11", "Middle blocker", "A team starter"),
-    ("Felix", "Nguyen", "12", "Middle blocker", "A team starter"),
-    ("Gabe", "Miller", "14", "Libero", "A team starter"),
-    ("Henry", "Park", "16", "Outside hitter", "A team sub"),
-    ("Isaac", "Rivera", "18", "Middle blocker", "B team starter"),
-    ("Jack", "Wilson", "21", "Outside hitter", "B team sub"),
+const PLAYERS: [(&str, &str, &str, &str, &str, &str); 10] = [
+    (
+        "Alex",
+        "Morgan",
+        "2",
+        "Setter",
+        "A team starter",
+        "Third year",
+    ),
+    (
+        "Ben",
+        "Carter",
+        "5",
+        "Outside hitter",
+        "A team starter",
+        "Fourth year",
+    ),
+    (
+        "Chris",
+        "Lee",
+        "7",
+        "Outside hitter",
+        "A team starter",
+        "Second year",
+    ),
+    (
+        "Daniel",
+        "Brooks",
+        "9",
+        "Opposite hitter",
+        "A team starter",
+        "Third year",
+    ),
+    (
+        "Ethan",
+        "Reed",
+        "11",
+        "Middle blocker",
+        "A team starter",
+        "Fourth year",
+    ),
+    (
+        "Felix",
+        "Nguyen",
+        "12",
+        "Middle blocker",
+        "A team starter",
+        "Second year",
+    ),
+    (
+        "Gabe",
+        "Miller",
+        "14",
+        "Libero",
+        "A team starter",
+        "Third year",
+    ),
+    (
+        "Henry",
+        "Park",
+        "16",
+        "Outside hitter",
+        "A team sub",
+        "Second year",
+    ),
+    (
+        "Isaac",
+        "Rivera",
+        "18",
+        "Middle blocker",
+        "B team starter",
+        "First year",
+    ),
+    (
+        "Jack",
+        "Wilson",
+        "21",
+        "Outside hitter",
+        "B team sub",
+        "First year",
+    ),
 ];
 
 const MATCHES: [(&str, &str, &[[u32; 2]]); 3] = [
@@ -65,7 +135,7 @@ fn populate(store: &mut Store) -> Result<()> {
         start_date: "2027-01-11".into(),
     })?;
     let mut players = Vec::new();
-    for (first, last, jersey, position, team_role) in PLAYERS {
+    for (first, last, jersey, position, team_role, year) in PLAYERS {
         let player = store.setup(Setup::Player {
             season_id: Some(season),
             profile: PlayerProfile {
@@ -82,7 +152,7 @@ fn populate(store: &mut Store) -> Result<()> {
                 jersey: Some(jersey.into()),
                 position: Some(position.into()),
                 team_role: Some(team_role.into()),
-                ..RosterDetails::default()
+                year: Some(year.into()),
             },
         })?;
         players.push(player);

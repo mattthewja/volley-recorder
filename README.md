@@ -126,6 +126,10 @@ In **Players**, search names or combine **Name fields** with **Preferred
 positions** to narrow the directory. Select a column heading to sort it
 and a player's first name to open their details.
 
+In **Season roster**, search by name or exact jersey number and filter by
+volleyball position, team role, or year. The same roster filters apply in
+**Roster details** and **Statistics** without changing the players' calculated stats.
+
 Open **Recent actions** beside the match views to see the current set's
 latest saved entries while recording. Select **Correct…** on an action to
 change its player or outcome. For the full match history, use **Match Review**.
