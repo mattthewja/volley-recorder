@@ -70,6 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   AI attribution, merging), AGENTS.md, and .github/pull_request_template.md.
 
 ### Changed
+- The Players directory is a searchable, sortable table with name and
+  preferred-position filters.
 - Player Summary, Player Comparison, and season roster statistics default
   to counts per played set. Unknown participation no longer hides counts
   from confirmed played sets; Totals remains available.

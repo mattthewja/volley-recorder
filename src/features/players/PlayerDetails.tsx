@@ -7,10 +7,14 @@ import { rosterFields } from "./rosterCopy";
 
 type Details = { player: Player; season?: Season; membership?: SeasonMembership };
 
-const profileFields = [
+export const nameFields = [
   ["first_name", "First name"],
   ["middle_name", "Middle name"],
   ["last_name", "Last name"],
+] as const;
+
+export const profileFields = [
+  ...nameFields,
   ["preferred_position", "Preferred position"],
 ] as const;
 
@@ -20,7 +24,10 @@ export function PlayerProfileFields({ profile, roles, onManageRoles }: {
   return <>{profileFields.map(([field, label]) => {
     const required = field === "first_name";
     return <label key={field}>{required ? label : `${label} (optional)`}
-      {field === "preferred_position" ? <RoleSelect roles={roles} name={field} current={profile?.[field]} /> :
+      {field === "preferred_position" ? <>
+        <RoleSelect roles={roles} name={field} current={profile?.[field]} />
+        <small>New preferred positions must be 40 characters or fewer.</small>
+      </> :
         <input name={field} defaultValue={profile?.[field] ?? ""} required={required} autoFocus={required} />}
     </label>;
   })}<div><button type="button" onClick={onManageRoles}>Manage roles…</button></div></>;
