@@ -73,7 +73,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
 
   return <section aria-labelledby="players-heading">
     <h2 id="players-heading">Players</h2>
-    <div className="toolbar">
+    <div className="toolbar directory-actions">
       <button disabled={busy} onClick={() => setCreate(true)}>New player…</button>
       <button disabled={busy} onClick={onRoles}>Manage roles</button>
       <label className="inline">
@@ -82,7 +82,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
       </label>
     </div>
     <div className="toolbar directory-filters" role="group" aria-label="Player filters">
-      <label>Search player names
+      <label className="inline directory-search">Search player names
         <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
       </label>
       <details>
