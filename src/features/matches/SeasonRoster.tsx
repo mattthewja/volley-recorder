@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { RecordRemoval } from "../../desktop/contracts";
-import type { Player, Role, Season, SeasonMembership } from "../../model/roster";
+import type { DirectoryChange, RecordRemoval } from "../../desktop/contracts";
+import type { Player, Role, Season, SeasonMembership, YearOption } from "../../model/roster";
 import { Jersey } from "../../ui/Jersey";
 import { PositionBadge } from "../../ui/PositionBadge";
 import { PlayerFilterChoices } from "../players/PlayerFilterChoices";
@@ -10,23 +10,23 @@ import {
   formatReportValue, participationSummary, reportCategories, reportValue, type ReportMetric, type summarizePlayerReport,
 } from "../players/playerReport";
 import { initialReportSelection, usePlayerReport, type ReportSelection } from "../players/reportSelection";
-import { rosterFields } from "../players/rosterCopy";
-import { RemoveSeasonMembership } from "../players/RemoveSeasonMembership";
-import { RosterRowActions } from "./RosterRowActions";
+import { RosterDetailsTable, openRosterRow } from "./RosterDetailsTable";
 import { emptyRosterFilters, filterSeasonRoster, rosterFilterFields, rosterFilterOptions, type RosterFilters, type RosterPlayer } from "./seasonRosterFilters";
 
 const noRosterMatches = "No players match the roster filters.";
 
-export function SeasonRoster({ season, seasons, memberships, players, roles, busy, onOpen, onEdit, onRemove }: {
+export function SeasonRoster({ season, seasons, memberships, players, roles, yearOptions, busy, onOpen, onEdit, onRemove, onReorder }: {
   season: Season;
   seasons: Season[];
   memberships: SeasonMembership[];
   players: Player[];
   roles: Role[];
+  yearOptions: YearOption[];
   busy: boolean;
   onOpen: (playerId: number, selection?: ReportSelection) => void;
   onEdit: (playerId: number) => void;
   onRemove: (removal: RecordRemoval) => Promise<string | null>;
+  onReorder: (change: Extract<DirectoryChange, { kind: "reorder_roster" }>) => Promise<string | null>;
 }) {
   const [view, setView] = useState<"details" | "statistics">("details");
   const [selection, setSelection] = useState(() => initialReportSelection(season.id));
@@ -76,26 +76,9 @@ export function SeasonRoster({ season, seasons, memberships, players, roles, bus
         <RosterStatistics roster={visibleRoster} positionColors={positionColors} report={report} metrics={metrics} mode={selection.countMode} busy={busy}
           onOpen={(id) => onOpen(id, selection)} />
       </> : <p role="status">Loading roster statistics…</p>}
-    </> : !visibleRoster.length ? <p>{noRosterMatches}</p> : <div className="grid-scroll roster-table" tabIndex={0} role="region" aria-label="Season roster">
-      <table aria-label="Season roster">
-        <thead><tr><th scope="col">Player</th>
-          {rosterFields.map(([id, label]) => <th key={id} scope="col">{label}</th>)}
-          <th scope="col">Actions</th>
-        </tr></thead>
-        <tbody>{visibleRoster.map((row) => <tr key={row.player.id}>
-          <th scope="row"><PlayerLink row={row} busy={busy} onOpen={onOpen} /></th>
-          {rosterFields.map(([id]) => <td key={id}>
-            {id === "jersey" && row.details.jersey ? <Jersey number={row.details.jersey} /> :
-              id === "position" && row.details.position ? <PositionBadge position={row.details.position}
-                color={positionColors.get(searchText(row.details.position))} /> : row.details[id] ?? "—"}
-          </td>)}
-          <td><RemoveSeasonMembership key={season.id} playerId={row.player.id} playerLabel={row.label}
-            season={season} busy={busy} onRemove={onRemove}
-            renderTrigger={(open) => <RosterRowActions playerLabel={row.label} busy={busy}
-              onEdit={() => onEdit(row.player.id)} onRemove={open} />} /></td>
-        </tr>)}</tbody>
-      </table>
-    </div>}
+    </> : <RosterDetailsTable key={season.id} season={season} roster={visibleRoster}
+      seasonOrder={memberships.map(({ player_id }) => player_id)} yearOptions={yearOptions}
+      positionColors={positionColors} busy={busy} onOpen={onOpen} onEdit={onEdit} onRemove={onRemove} onReorder={onReorder} />}
   </>;
 }
 
@@ -154,7 +137,8 @@ function RosterStatistics({ roster, positionColors, report, metrics, mode, busy,
   return <div className="grid-scroll roster-table roster-statistics" tabIndex={0} role="region" aria-label="Roster statistics">
     <table aria-label="Roster statistics">
       <thead><tr>{sortHeader("player", "Player")}{columns.map(({ id, label }) => sortHeader(id, label))}</tr></thead>
-      <tbody>{rows.map((row) => <tr key={row.player.id}>
+      <tbody>{rows.map((row) => <tr key={row.player.id} className="roster-clickable-row"
+        onClick={(event) => openRosterRow(event, busy, () => onOpen(row.player.id))}>
         <th scope="row">
           <span className="player-jersey-label">
             {row.details.jersey && <Jersey number={row.details.jersey} />}

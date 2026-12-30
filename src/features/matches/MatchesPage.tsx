@@ -72,7 +72,8 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
             <button disabled={busy} onClick={onManageYears}>Manage year options…</button>
           </div>
         </div>
-        <SeasonRoster season={season} seasons={overview.seasons} memberships={roster} players={overview.players} roles={overview.roles} busy={busy}
+        <SeasonRoster season={season} seasons={overview.seasons} memberships={roster} players={overview.players} roles={overview.roles}
+          yearOptions={overview.year_options} busy={busy} onReorder={onChange}
           onOpen={(playerId, selection) => onPlayerSummary(playerId, season.id, selection)}
           onEdit={(playerId) => onEditPlayer(playerId, season.id)} onRemove={onRemove} />
       </section>

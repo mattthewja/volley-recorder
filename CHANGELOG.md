@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add existing players with optional season details from a different source
   season for each player. **Import season roster** retains automatic source selection.
 - Roster add, import, and removal use toasts for successful actions.
+- Roster details supports saved custom row order, field sorting, and click-to-open
+  rows. The action menu reveals its options from the row’s ellipsis.
 
 ## [0.1.0-preview.2] - 2026-12-30
 

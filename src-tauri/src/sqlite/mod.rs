@@ -242,6 +242,11 @@ pub enum DirectoryChange {
         #[serde(default)]
         imports: Vec<RosterCopyRow>,
     },
+    ReorderRoster {
+        season_id: i64,
+        before: Vec<i64>,
+        after: Vec<i64>,
+    },
     CopyDetails {
         player_id: i64,
         season_id: i64,
@@ -313,7 +318,7 @@ impl Store {
         conn.pragma_update(None, "synchronous", "FULL")?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        const MIGRATIONS: [&str; 15] = [
+        const MIGRATIONS: [&str; 16] = [
             include_str!("../../migrations/001_recorder.sql"),
             include_str!("../../migrations/002_set_workspace.sql"),
             include_str!("../../migrations/003_player_directory.sql"),
@@ -329,6 +334,7 @@ impl Store {
             include_str!("../../migrations/013_remove_reclassification.sql"),
             include_str!("../../migrations/014_team_roles.sql"),
             include_str!("../../migrations/015_year_options.sql"),
+            include_str!("../../migrations/016_season_roster_order.sql"),
         ];
         let version = usize::try_from(version)?;
         if version > MIGRATIONS.len() {
@@ -383,7 +389,9 @@ impl Store {
             .collect::<rusqlite::Result<_>>()?;
         let memberships = conn
             .prepare(
-                "SELECT player_id, season_id, jersey, position, team_role, year FROM season_roster",
+                "SELECT member.player_id, member.season_id, member.jersey, member.position, member.team_role, member.year
+                 FROM season_roster member LEFT JOIN season_roster_order ordering USING (season_id, player_id)
+                 ORDER BY member.season_id, ordering.sort_index IS NULL, ordering.sort_index, member.player_id",
             )?
             .query_map([], |row| {
                 Ok(SeasonMembership {
@@ -787,6 +795,44 @@ impl Store {
             } => {
                 update_roster_details(&tx, season_id, player_id, &details)?;
             }
+            DirectoryChange::ReorderRoster {
+                season_id,
+                before,
+                after,
+            } => {
+                let current = tx
+                    .prepare(
+                        "SELECT member.player_id FROM season_roster member
+                     LEFT JOIN season_roster_order ordering USING (season_id, player_id)
+                     WHERE member.season_id = ?
+                     ORDER BY ordering.sort_index IS NULL, ordering.sort_index, member.player_id",
+                    )?
+                    .query_map([season_id], |row| row.get::<_, i64>(0))?
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                if current != before {
+                    return Err(
+                        "The season roster changed. Review the updated order and try again.".into(),
+                    );
+                }
+                if current.len() != after.len()
+                    || current.iter().collect::<BTreeSet<_>>()
+                        != after.iter().collect::<BTreeSet<_>>()
+                {
+                    return Err(
+                        "The new order must include each season player exactly once.".into(),
+                    );
+                }
+                tx.execute(
+                    "DELETE FROM season_roster_order WHERE season_id = ?",
+                    [season_id],
+                )?;
+                let mut insert = tx.prepare(
+                    "INSERT INTO season_roster_order (season_id, player_id, sort_index) VALUES (?, ?, ?)"
+                )?;
+                for (index, player_id) in (0_i64..).zip(after) {
+                    insert.execute(params![season_id, player_id, index])?;
+                }
+            }
             DirectoryChange::CopyDetails {
                 player_id,
                 season_id,
@@ -1019,7 +1065,8 @@ mod tests {
             players.push(player_id);
         }
         store.0.execute_batch(
-            "DROP TABLE year_options;
+            "DROP TABLE season_roster_order;
+             DROP TABLE year_options;
              DROP TABLE team_roles;
              INSERT INTO roles (name) VALUES ('Captain'), ('Starter'), ('Bench'), ('Back-row specialist');
              PRAGMA user_version = 13;",
@@ -2932,7 +2979,7 @@ mod tests {
         }
         store
             .0
-            .execute_batch("DROP TABLE year_options; PRAGMA user_version = 14;")
+            .execute_batch("DROP TABLE season_roster_order; DROP TABLE year_options; PRAGMA user_version = 14;")
             .unwrap();
         drop(store);
 
@@ -2997,12 +3044,12 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("volley.sqlite3");
         let future = Connection::open(&path).unwrap();
-        future.pragma_update(None, "user_version", 16).unwrap();
+        future.pragma_update(None, "user_version", 17).unwrap();
         assert!(Store::open(&path).is_err());
         let version: i64 = future
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 16);
+        assert_eq!(version, 17);
     }
 
     #[test]
@@ -3278,6 +3325,60 @@ mod tests {
             roster_details(&store.0, another_target, second).unwrap(),
             Some(RosterDetails::default())
         );
+    }
+
+    #[test]
+    fn remembers_season_roster_order_and_rejects_stale_reorders() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("volley.sqlite3");
+        let mut store = Store::open(&path).unwrap();
+        let (_, first) = sample_set(&mut store);
+        let season_id = store.overview().unwrap().seasons[0].id;
+        let second = store
+            .setup(Setup::Player {
+                profile: first_name_only("Second"),
+                season_id: Some(season_id),
+            })
+            .unwrap();
+        store
+            .change_directory(DirectoryChange::ReorderRoster {
+                season_id,
+                before: vec![first, second],
+                after: vec![second, first],
+            })
+            .unwrap();
+        assert!(store
+            .change_directory(DirectoryChange::ReorderRoster {
+                season_id,
+                before: vec![first, second],
+                after: vec![first, second],
+            })
+            .is_err());
+        assert!(store
+            .change_directory(DirectoryChange::ReorderRoster {
+                season_id,
+                before: vec![second, first],
+                after: vec![first, first],
+            })
+            .is_err());
+        let third = store
+            .setup(Setup::Player {
+                profile: first_name_only("New player"),
+                season_id: Some(season_id),
+            })
+            .unwrap();
+        drop(store);
+
+        let store = Store::open(&path).unwrap();
+        let order: Vec<_> = store
+            .overview()
+            .unwrap()
+            .memberships
+            .into_iter()
+            .filter(|member| member.season_id == season_id)
+            .map(|member| member.player_id)
+            .collect();
+        assert_eq!(order, [second, first, third]);
     }
 
     #[test]

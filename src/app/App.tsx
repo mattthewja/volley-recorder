@@ -108,7 +108,8 @@ export function App() {
     try {
       await desktop.changeDirectory(change);
     } catch (error) {
-      if (change.kind === "copy_details" || change.kind === "copy_roster" || change.kind === "add_season_players") {
+      if (change.kind === "copy_details" || change.kind === "copy_roster" || change.kind === "add_season_players" ||
+        change.kind === "reorder_roster") {
         await load().catch(() => undefined);
       }
       throw error;

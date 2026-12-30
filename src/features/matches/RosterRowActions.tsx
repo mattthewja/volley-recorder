@@ -26,6 +26,7 @@ export function RosterRowActions({ playerLabel, busy, onEdit, onRemove }: {
         const below = window.innerHeight - anchor.bottom;
         const above = anchor.top;
         const openAbove = below < 130 && above > below;
+        menu.dataset.side = openAbove ? "above" : "below";
         menu.style.inset = openAbove
           ? `auto ${Math.max(8, window.innerWidth - anchor.right)}px ${below + anchor.height + 4}px auto`
           : `${anchor.bottom + 4}px ${Math.max(8, window.innerWidth - anchor.right)}px auto auto`;
@@ -39,7 +40,8 @@ export function RosterRowActions({ playerLabel, busy, onEdit, onRemove }: {
     <div id={id} ref={overlay} popover="auto" className="roster-actions-overlay"
       role="group" aria-label={`Actions for ${playerLabel}`}>
       <button type="button" disabled={busy} onClick={() => choose(onEdit)}>Edit details</button>
-      <button type="button" disabled={busy} onClick={() => choose(onRemove)}>Remove from season roster…</button>
+      <button type="button" className="roster-remove-action" disabled={busy}
+        onClick={() => choose(onRemove)}>Remove from season roster…</button>
     </div>
   </>;
 }

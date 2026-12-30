@@ -151,6 +151,13 @@ switching views. Roster filters change which rows appear; the report’s
 scope and calculations are independent. The statistics view shares the
 player report filters and keeps each player visible while its wider columns scroll.
 
+Click a roster row to open the player summary. In Roster details, drag the
+handle or use Up/Down while focused on it in **Custom order** to save a
+season-specific order. Dragging animates the surrounding rows; reduced
+motion disables the animation. With filters active, only visible players
+change places. Click a column heading to sort by that field without
+changing the saved order. New memberships appear at the end of custom order.
+
 Each Roster details row has an ellipsis menu with **Edit details** and
 **Remove from season roster…**. Confirm the
 player and season before removing the membership. Keep the directory profile,
