@@ -92,7 +92,16 @@ change player selection or suspend recording shortcuts.
 Raw cell edits adjust totals without selecting an earlier action.
 
 New seasons, players and matches open separate creation dialogs from their
-lists. The Players directory and season roster open the same read-only
+lists. The Players directory is a table with sortable first, middle, and
+last names and preferred positions. Search across the full name, filter
+individual name fields by their beginning, and combine those filters with
+one or more preferred positions, including no preferred position. Show each
+preferred position as a text badge with its role-color swatch when available.
+Keep archived players hidden until requested. New preferred-position assignments
+must use labels of 40 characters or fewer; existing longer labels remain
+visible and do not block unrelated edits.
+
+The Players directory and season roster open the same read-only
 player summary. Its category charts and match trend share a reporting scope
 with the separate **Player comparison** page. Show peer reference values as
 dashed marks in a ±25% band on each metric's observed range. Use directional

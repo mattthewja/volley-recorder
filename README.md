@@ -120,6 +120,10 @@ them, or leave and confirm discarding to restore the saved settings.
 Manage positions and team roles from **Players → Manage roles**.
 The role editor is also available from Settings and player forms.
 
+In **Players**, search names or combine **Name fields** with **Preferred
+positions** to narrow the directory. Select a column heading to sort it
+and a player's first name to open their details.
+
 Open **Recent actions** beside the match views to see the current set's
 latest saved entries while recording. Select **Correct…** on an action to
 change its player or outcome. For the full match history, use **Match Review**.

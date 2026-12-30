@@ -71,6 +71,7 @@ export function PlayerRoles({ roles, busy, onChange, onBack, backLabel, modal }:
         return message;
       }}>
       <label>Role name <input name="name" defaultValue={editing === "new" ? "" : editing.name} required autoFocus /></label>
+      <small>To use a role as a preferred position, keep its name to 40 characters or fewer.</small>
       <label>Short name (optional)
         <input name="short_name" defaultValue={editing === "new" ? "" : editing.short_name ?? ""} />
       </label>

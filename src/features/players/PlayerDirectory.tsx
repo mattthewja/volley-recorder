@@ -6,7 +6,7 @@ import { defaultSourceId, eligibleSources, rosterFields } from "./rosterCopy";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
 import { Jersey } from "../../ui/Jersey";
-import { PlayerProfileFields, readPlayerProfile } from "./PlayerDetails";
+import { nameFields, PlayerProfileFields, profileFields, readPlayerProfile } from "./PlayerDetails";
 
 type PlayerContext = {
   overview: Overview;
@@ -14,6 +14,14 @@ type PlayerContext = {
   busy: boolean;
   onChange: (change: DirectoryChange) => Promise<boolean>;
 };
+
+type NameField = typeof nameFields[number][0];
+type SortField = typeof profileFields[number][0];
+const alphabetic = new Intl.Collator(undefined, { sensitivity: "base" });
+
+function searchText(value: string | null | undefined) {
+  return (value ?? "").trim().normalize().toLocaleLowerCase();
+}
 
 export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, onManageRoles }: Pick<PlayerContext, "overview" | "busy"> & {
   onOpen: (playerId: number) => void;
@@ -23,11 +31,49 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
 }) {
   const [create, setCreate] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
-  const visiblePlayers = overview.players.filter(({ archived }) => !archived || showArchived);
+  const [search, setSearch] = useState("");
+  const [names, setNames] = useState<Partial<Record<NameField, string>>>({});
+  const [positions, setPositions] = useState<(string | null)[]>([]);
+  const [sort, setSort] = useState<{ field: SortField; descending: boolean }>({ field: "last_name", descending: false });
+  const terms = searchText(search).split(/\s+/).filter(Boolean);
+  const positionChoices = new Map<string, { label: string; color?: string }>();
+  for (const { name, color } of overview.roles) positionChoices.set(searchText(name), { label: name, color });
+  for (const { preferred_position } of overview.players) {
+    if (preferred_position && !positionChoices.has(searchText(preferred_position))) {
+      positionChoices.set(searchText(preferred_position), { label: preferred_position });
+    }
+  }
+  for (const position of positions) {
+    if (position !== null && !positionChoices.has(position)) positionChoices.set(position, { label: position });
+  }
+  const positionOptions = [...positionChoices].sort(([, a], [, b]) => alphabetic.compare(a.label, b.label));
+  const visiblePlayers = overview.players.filter((player) => {
+    if (player.archived && !showArchived) return false;
+    const position = searchText(player.preferred_position) || null;
+    if (positions.length && !positions.includes(position)) return false;
+    const fullName = nameFields.map(([field]) => searchText(player[field])).join(" ");
+    return terms.every((term) => fullName.includes(term)) &&
+      nameFields.every(([field]) => searchText(player[field]).startsWith(searchText(names[field])));
+  }).sort((left, right) => {
+    const a = left[sort.field];
+    const b = right[sort.field];
+    if (Boolean(a) !== Boolean(b)) return a ? -1 : 1;
+    const order = alphabetic.compare(a ?? "", b ?? "");
+    return (sort.descending ? -order : order) || alphabetic.compare(left.name, right.name) || left.id - right.id;
+  });
+  const filteringNames = Object.values(names).some((name) => searchText(name));
+  const filtering = terms.length > 0 || filteringNames || positions.length > 0;
+  const positionCheckbox = (position: string | null, label: string) => <label className="inline" key={position ?? ""}>
+    <input type="checkbox" checked={positions.includes(position)} onChange={(event) => {
+      const checked = event.target.checked;
+      setPositions((current) => checked ? [...current, position] : current.filter((value) => value !== position));
+    }} />
+    {label}
+  </label>;
 
   return <section aria-labelledby="players-heading">
     <h2 id="players-heading">Players</h2>
-    <div className="toolbar">
+    <div className="toolbar directory-actions">
       <button disabled={busy} onClick={() => setCreate(true)}>New player…</button>
       <button disabled={busy} onClick={onRoles}>Manage roles</button>
       <label className="inline">
@@ -35,12 +81,66 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
         Show archived players
       </label>
     </div>
-    <ul className="directory-list" aria-label="Player directory">
-      {visiblePlayers.map((player) => <li key={player.id}><button className="text-button" disabled={busy}
-        onClick={() => onOpen(player.id)}>
-        {player.name} <small>· Player {player.id}{player.archived && " · Archived"}</small>
-      </button></li>)}
-    </ul>
+    <div className="toolbar directory-filters" role="group" aria-label="Player filters">
+      <label className="inline directory-search">Search player names
+        <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+      </label>
+      <details>
+        <summary>Name fields{filteringNames && " (filtered)"}</summary>
+        <div className="directory-filter-options">
+          {nameFields.map(([field, label]) => <label key={field}>{label} starts with
+            <input type="search" value={names[field] ?? ""} onChange={(event) =>
+              setNames({ ...names, [field]: event.target.value })} />
+          </label>)}
+        </div>
+      </details>
+      <details>
+        <summary>Preferred positions{positions.length > 0 && ` (${positions.length})`}</summary>
+        <div className="directory-filter-options">
+          {positionCheckbox(null, "No preferred position")}
+          {positionOptions.map(([position, { label }]) => positionCheckbox(position, label))}
+        </div>
+      </details>
+      <button type="button" disabled={!filtering} onClick={() => {
+        setSearch("");
+        setNames({});
+        setPositions([]);
+      }}>Clear filters</button>
+    </div>
+    <p className="directory-count" role="status">{visiblePlayers.length} {visiblePlayers.length === 1 ? "player" : "players"}</p>
+    <div className="grid-scroll directory-table" role="region" aria-label="Player directory" tabIndex={0}>
+      <table aria-label="Player directory">
+        <thead><tr>
+          {profileFields.map(([field, label]) => <th key={field} scope="col"
+            aria-sort={sort.field === field ? sort.descending ? "descending" : "ascending" : undefined}>
+            <button type="button" onClick={() => setSort({ field, descending: sort.field === field && !sort.descending })}>
+              {label}{sort.field === field && <span aria-hidden="true"> {sort.descending ? "↓" : "↑"}</span>}
+            </button>
+          </th>)}
+        </tr></thead>
+        <tbody>
+          {visiblePlayers.map((player) => {
+            const position = player.preferred_position;
+            const color = positionChoices.get(searchText(position))?.color;
+            return <tr key={player.id}>
+              <th scope="row"><button className="text-button" disabled={busy} aria-label={`Open ${player.name}${player.archived ? " (archived)" : ""}`}
+                onClick={() => onOpen(player.id)}>{player.first_name}</button>
+                {player.archived && <small> · Archived</small>}
+              </th>
+              <td>{player.middle_name ?? "–"}</td>
+              <td>{player.last_name ?? "–"}</td>
+              <td>{position ? <span className="directory-position">
+                {color && <span className="role-color-swatch" style={{ backgroundColor: color }} aria-hidden="true" />}
+                <span>{position}</span>
+              </span> : "–"}</td>
+            </tr>;
+          })}
+          {!visiblePlayers.length && <tr><td colSpan={profileFields.length}>
+            {filtering ? "No players match these filters." : "No players to display."}
+          </td></tr>}
+        </tbody>
+      </table>
+    </div>
     {create && <CreateRecordDialog title="New player" onClose={() => setCreate(false)} onCreated={onCreated}
       onCreate={(fields) => desktop.setup({ kind: "player", profile: readPlayerProfile(fields) })}>
       <PlayerProfileFields roles={overview.roles} onManageRoles={onManageRoles} />

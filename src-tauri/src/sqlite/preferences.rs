@@ -1,7 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 
-use super::{clean_optional, Result, Store};
+use super::{clean_optional, preferred_position_too_long, Result, Store, PREFERRED_POSITION_ERROR};
 
 #[derive(Default, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -182,6 +182,16 @@ impl Store {
                     })
                     .optional()?
                     .ok_or("This role is no longer available.")?;
+                if name != previous && preferred_position_too_long(name) {
+                    let used_as_preferred = tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM players WHERE preferred_position = ? COLLATE NOCASE)",
+                        [&previous],
+                        |row| row.get::<_, bool>(0),
+                    )?;
+                    if used_as_preferred {
+                        return Err(PREFERRED_POSITION_ERROR.into());
+                    }
+                }
                 validate_role_choices(&tx, Some(id), name, short_name)?;
                 let color = role_color(color.as_deref())?;
                 tx.execute(

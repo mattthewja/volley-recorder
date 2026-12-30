@@ -51,6 +51,13 @@ pub struct PlayerProfile {
     preferred_position: Option<String>,
 }
 
+const PREFERRED_POSITION_LIMIT: usize = 40;
+const PREFERRED_POSITION_ERROR: &str = "Preferred position must be 40 characters or fewer.";
+
+fn preferred_position_too_long(position: &str) -> bool {
+    position.chars().count() > PREFERRED_POSITION_LIMIT
+}
+
 impl PlayerProfile {
     fn first_name(&self) -> Result<&str> {
         let first_name = self.first_name.trim();
@@ -451,11 +458,15 @@ impl Store {
                 id
             }
             Setup::Player { season_id, profile } => {
+                let preferred_position = clean_optional(&profile.preferred_position);
+                if preferred_position.is_some_and(preferred_position_too_long) {
+                    return Err(PREFERRED_POSITION_ERROR.into());
+                }
                 let id = next_directory_id(&tx, "player")?;
                 tx.execute(
                     "INSERT INTO players(id, first_name, middle_name, last_name, preferred_position) VALUES (?, ?, ?, ?, ?)",
                     params![id, profile.first_name()?, clean_optional(&profile.middle_name),
-                        clean_optional(&profile.last_name), clean_optional(&profile.preferred_position)],
+                        clean_optional(&profile.last_name), preferred_position],
                 )?;
                 if let Some(season_id) = season_id {
                     tx.execute(
@@ -669,6 +680,17 @@ impl Store {
                 notes,
                 membership,
             } => {
+                let preferred_position = clean_optional(&profile.preferred_position);
+                if preferred_position.is_some_and(preferred_position_too_long) {
+                    let unchanged = tx.query_row(
+                        "SELECT EXISTS(SELECT 1 FROM players WHERE id = ? AND trim(preferred_position) = ?)",
+                        params![player_id, preferred_position],
+                        |row| row.get::<_, bool>(0),
+                    )?;
+                    if !unchanged {
+                        return Err(PREFERRED_POSITION_ERROR.into());
+                    }
+                }
                 if tx.execute(
                     "UPDATE players SET first_name = ?, middle_name = ?, last_name = ?,
                      preferred_position = ?, notes = ? WHERE id = ?",
@@ -676,7 +698,7 @@ impl Store {
                         profile.first_name()?,
                         clean_optional(&profile.middle_name),
                         clean_optional(&profile.last_name),
-                        clean_optional(&profile.preferred_position),
+                        preferred_position,
                         notes,
                         player_id
                     ],
@@ -931,6 +953,64 @@ mod tests {
                 },
             )
             .unwrap();
+    }
+
+    #[test]
+    fn limits_new_preferred_positions_and_preserves_existing_long_labels() {
+        let mut store = Store::open(Path::new(":memory:")).unwrap();
+        let at_limit = "é".repeat(40);
+        let too_long = "é".repeat(41);
+        let create = |position: &str| Setup::Player {
+            season_id: None,
+            profile: PlayerProfile {
+                preferred_position: Some(position.into()),
+                ..first_name_only("Alex")
+            },
+        };
+        assert_eq!(
+            store.setup(create(&too_long)).unwrap_err().to_string(),
+            PREFERRED_POSITION_ERROR
+        );
+        let player_id = store.setup(create(&at_limit)).unwrap();
+        let change = |position: &str| DirectoryChange::Player {
+            player_id,
+            profile: PlayerProfile {
+                preferred_position: Some(position.into()),
+                ..first_name_only("Alex")
+            },
+            notes: "Updated note".into(),
+            membership: None,
+        };
+        assert!(store.change_directory(change(&too_long)).is_err());
+        let setter_id = store
+            .0
+            .query_row("SELECT id FROM roles WHERE name = 'Setter'", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        store.change_directory(change("Setter")).unwrap();
+        assert!(store
+            .change_role(RoleChange::Rename {
+                id: setter_id,
+                name: too_long.clone(),
+                short_name: None,
+                color: None,
+            })
+            .is_err());
+        store
+            .0
+            .execute(
+                "UPDATE players SET preferred_position = ? WHERE id = ?",
+                params![too_long, player_id],
+            )
+            .unwrap();
+        store.change_directory(change(&too_long)).unwrap();
+        let overview = store.overview().unwrap();
+        assert_eq!(overview.players[0].notes, "Updated note");
+        assert_eq!(
+            overview.players[0].profile.preferred_position.as_deref(),
+            Some(too_long.as_str())
+        );
     }
 
     #[test]
