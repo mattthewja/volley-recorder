@@ -1,23 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Player, Season } from "../../model/roster";
+import type { Player, Role, Season } from "../../model/roster";
+import { PositionBadge } from "../../ui/PositionBadge";
 import { MatchTrend, MetricBars, type ChartPlayer } from "./ReportCharts";
 import { ReportControls } from "./ReportControls";
+import { searchText } from "./playerSearch";
 import { initialReportSelection, usePlayerReport, type ReportSelection } from "./reportSelection";
 import {
-  attemptVolume, participationSummary, peerReference, recordedRange, reportCategories, reportValue, summarizePlayerReport,
+  attemptVolume, participationSummary, playerReference, recordedRange, reportCategories, reportValue, summarizePlayerReport,
   type CountMode, type ReferenceMode, type ReportMetric,
 } from "./playerReport";
 
 type Props = {
   player: Player;
   players: Player[];
+  roles: Role[];
   season?: Season;
   seasons: Season[];
   compare: boolean;
   initialSelection?: ReportSelection;
 };
 
-export function PlayerReporting({ player, players, season, seasons, compare, initialSelection }: Props) {
+export function PlayerReporting({ player, players, roles, season, seasons, compare, initialSelection }: Props) {
   const [selection, setSelection] = useState(() => initialSelection ?? initialReportSelection(season?.id));
   const { category, countMode } = selection;
   const [reference, setReference] = useState<ReferenceMode>("mean");
@@ -25,22 +28,22 @@ export function PlayerReporting({ player, players, season, seasons, compare, ini
   const [comparison, setComparison] = useState([player.id]);
   useEffect(() => { if (compare) setComparison([player.id]); }, [compare, player.id]);
   const { report, error, emptySelection, reload } = usePlayerReport(selection, season?.id);
-  const names = useMemo(() => chartPlayers(players), [players]);
+  const names = useMemo(() => chartPlayers(players, roles), [players, roles]);
   const metrics = reportCategories.find(({ name }) => name === category)!.metrics;
   const trendMetric = metrics.find(({ id }) => id === trendId) ?? metrics[0];
-  const referenceLabel = reference === "mean" ? "Peer mean" : "Peer median";
+  const referenceLabel = `${compare ? "Player" : "Peer"} ${reference === "mean" ? "mean" : "median"}`;
 
   return <section className="player-report" aria-labelledby="player-report-heading">
     <h2 id="player-report-heading">{compare ? "Compare statistics" : "Player statistics"}</h2>
     <ReportControls selection={selection} season={season} seasons={seasons} onChange={setSelection}>
-      {!compare && <label>Peer reference
+      <label>{compare ? "Comparison reference" : "Peer reference"}
         <select value={reference} onChange={(event) => {
           const value = event.target.value;
           if (value === "mean" || value === "median" || value === "none") setReference(value);
         }}>
           <option value="mean">Mean</option><option value="median">Median</option><option value="none">None</option>
         </select>
-      </label>}
+      </label>
     </ReportControls>
     {error ? <div>
       <p className="error" role="alert">{error}</p>
@@ -48,6 +51,7 @@ export function PlayerReporting({ player, players, season, seasons, compare, ini
     </div> : emptySelection ? <p>Select at least one season.</p> :
       !report ? <p role="status">Loading statistics…</p> :
       compare ? <Comparison featured={player.id} players={names} report={report} metrics={metrics} mode={countMode}
+        reference={reference} referenceLabel={referenceLabel}
         selected={comparison} onToggle={(id, checked) => setComparison((current) =>
           checked ? [...current, id] : current.filter((value) => value !== id),
         )} /> :
@@ -59,7 +63,7 @@ export function PlayerReporting({ player, players, season, seasons, compare, ini
             metric,
             series: seriesFor(metric, [names.get(player.id)!], report, countMode),
             range: recordedRange(report.totals, metric, countMode),
-            reference: peerReference(report.totals, player.id, metric, countMode, reference),
+            reference: playerReference(report.totals, metric, countMode, reference, player.id),
           }))} />
         <section aria-labelledby="match-trend-heading">
           <div className="toolbar">
@@ -101,12 +105,14 @@ function seriesFor(metric: ReportMetric, players: ChartPlayer[], report: Report,
   });
 }
 
-function Comparison({ featured, players, report, metrics, mode, selected, onToggle }: {
+function Comparison({ featured, players, report, metrics, mode, reference, referenceLabel, selected, onToggle }: {
   featured: number;
-  players: Map<number, ChartPlayer>;
+  players: Map<number, ComparisonPlayer>;
   report: Report;
   metrics: ReportMetric[];
   mode: CountMode;
+  reference: ReferenceMode;
+  referenceLabel: string;
   selected: number[];
   onToggle: (id: number, checked: boolean) => void;
 }) {
@@ -120,30 +126,45 @@ function Comparison({ featured, players, report, metrics, mode, selected, onTogg
   return <>
     <fieldset className="report-options">
       <legend>Players to compare</legend>
-      {candidates.map(({ id, label, color }) => <label key={id} className="inline">
+      {candidates.map(({ id, label, color, preferredPosition, positionColor }) => <label key={id} className="inline">
         <input type="checkbox" checked={selected.includes(id)} onChange={(event) => onToggle(id, event.target.checked)} />
         <span className="player-swatch" style={{ background: color }} />{label}
+        {preferredPosition && <PositionBadge position={preferredPosition} color={positionColor} />}
       </label>)}
     </fieldset>
     {shown.length ? <>
       <div className="comparison-participation">
-        {shown.map(({ id, label }) => <section key={id}><h3>{label}</h3><ParticipationSummary report={report} playerId={id} /></section>)}
+        {shown.map(({ id, label, preferredPosition, positionColor }) => <section key={id}>
+          <div className="comparison-player-heading">
+            <h3>{label}</h3>
+            {preferredPosition && <PositionBadge position={preferredPosition} color={positionColor} />}
+          </div>
+          <ParticipationSummary report={report} playerId={id} />
+        </section>)}
       </div>
-      <MetricBars compare perSet={mode === "per_set"}
+      <MetricBars compare perSet={mode === "per_set"} referenceLabel={referenceLabel}
         rows={metrics.map((metric) => ({
-          metric, series: seriesFor(metric, shown, report, mode), reference: null, range: recordedRange(report.totals, metric, mode),
+          metric,
+          series: seriesFor(metric, shown, report, mode),
+          range: recordedRange(report.totals, metric, mode),
+          reference: playerReference(report.totals, metric, mode, reference),
         }))} />
     </> :
       <p>Select players to compare.</p>}
   </>;
 }
 
-function chartPlayers(players: Player[]): Map<number, ChartPlayer> {
+type ComparisonPlayer = ChartPlayer & { preferredPosition: string | null; positionColor?: string };
+
+function chartPlayers(players: Player[], roles: Role[]): Map<number, ComparisonPlayer> {
   const nameCounts = new Map<string, number>();
   for (const { name } of players) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
-  return new Map(players.map(({ id, name, archived }) => [id, {
+  const positionColors = new Map(roles.map(({ name, color }) => [searchText(name), color]));
+  return new Map(players.map(({ id, name, archived, preferred_position }) => [id, {
     id,
     label: `${name}${nameCounts.get(name)! > 1 ? ` · Player ${id}` : ""}${archived ? " · Archived" : ""}`,
     color: `hsl(${id * 137.508 % 360} 63% 48%)`,
+    preferredPosition: preferred_position,
+    positionColor: positionColors.get(searchText(preferred_position)),
   }]));
 }

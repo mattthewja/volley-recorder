@@ -103,11 +103,16 @@ visible and do not block unrelated edits.
 
 The Players directory and season roster open the same read-only
 player summary. Its category charts and match trend share a reporting scope
-with the separate **Player comparison** page. Show peer reference values as
-dashed marks in a ±25% band on each metric's observed range. Use directional
-red-to-green performance feedback in the single-player report and distinct
-player colors when comparing players. Display attempt volume with rates,
-matches and sets played out of the report totals, and gaps in trends.
+with the separate **Player comparison** page. Show reference values as
+dashed marks in a ±25% band on each metric's observed range. Player Summary
+uses other players as its reference. Player Comparison offers **Mean**,
+**Median**, or **None** and uses one benchmark per metric from all eligible
+players in the filtered report, regardless of who is displayed. Show a
+player's profile preferred-position badge next to their name when set.
+Use directional red-to-green performance feedback in the single-player
+report and distinct player colors when comparing players. Display attempt
+volume with rates, matches and sets played out of the report totals, and
+gaps in trends.
 The season roster switches between membership details and a sortable
 statistics table. Search names and exact season jersey numbers, and combine
 volleyball position, team role, and year filters. Display the season’s

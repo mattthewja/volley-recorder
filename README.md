@@ -273,7 +273,10 @@ table to see their summary with the same filters.
    highest defined player value for that statistic.
    Choose a trend statistic and expand **Match values** for the exact values.
 3. Choose **Compare**. The player and scope carry over; select additional
-   players to compare the same statistics.
+   players to compare the same statistics. Preferred-position badges use
+   each player's profile. Choose **Mean**, **Median**, or **None** under
+   **Comparison reference**. The benchmark uses all eligible players in
+   the current report, including those not shown on the chart.
 
 ### Try optional results
 

@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directly or correct a saved action.
 
 ### Added
+- Player Comparison shows an optional shared mean or median for the report
+  scope and preferred-position badges beside player names.
 - Season roster search by name or jersey number and filters for volleyball
   position, team role, and year, shared across Roster details and Statistics.
 - A standalone Spring 2027 demo build with a 10-player roster, three

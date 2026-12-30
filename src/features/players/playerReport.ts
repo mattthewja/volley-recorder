@@ -138,13 +138,13 @@ export function attemptVolume(totals: Totals | undefined, metric: ReportMetric):
   return `${totals.metrics[metric.attempts]} attempts`;
 }
 
-export function peerReference(totals: Map<number, Totals>, playerId: number, metric: ReportMetric,
-  mode: CountMode, reference: ReferenceMode,
+export function playerReference(totals: Map<number, Totals>, metric: ReportMetric,
+  mode: CountMode, reference: ReferenceMode, excludedPlayerId?: number,
 ): number | null {
   if (reference === "none") return null;
   const values = [];
   for (const [id, row] of totals) {
-    if (id === playerId) continue;
+    if (id === excludedPlayerId) continue;
     const value = reportValue(row, metric, mode);
     if (value !== null) values.push(value);
   }

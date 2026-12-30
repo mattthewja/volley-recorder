@@ -572,6 +572,7 @@ dialog label.inline { white-space: normal; }
 .report-participation dt { font-size: 0.82rem; color: var(--muted); }
 .report-participation dd { margin-inline-start: 0; font-weight: 680; font-variant-numeric: tabular-nums; }
 .comparison-participation { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.comparison-player-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; }
 .report-options { display: flex; flex-wrap: wrap; gap: 0.35rem 0.95rem; }
 .report-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: 0.65rem; align-items: start; }
 .report-chart { padding: 0.82rem; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }

@@ -226,7 +226,10 @@ cover these decisions:
   and carries over the reporting scope. Allow any number of players, using
   the same metric definitions and scales, with distinct player colors where
   appropriate. Eligible players include former or archived players with
-  recorded data in scope. Keep the same layout as more players are added.
+  recorded data in scope. The comparison mean or median includes every
+  eligible player with a defined value, including displayed players. Checking
+  or unchecking players does not change that benchmark. Keep the same layout
+  as more players are added.
 - Use a coherent color scheme and smooth visual transitions for changes
   such as switching the player shown in the summary. Honor reduced-motion
   settings and identify players by name as well as color in both themes.
