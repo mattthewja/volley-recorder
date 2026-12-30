@@ -172,9 +172,10 @@ Team roles are optional season assignments with an editable name and no
 color. Start with **A team starter**, **A team sub**, **B team starter**, and
 **B team sub**. Renaming a team role updates season assignments; removing it
 from the choices keeps existing assignment labels.
-Future file operations use native dialogs. Restore will show what it
-replaces and ask for confirmation. Excel export is a report, not a restore
-mechanism.
+**Settings → Database backup** uses native dialogs to save or choose a
+backup. Before restore, show the validated file name and its season, player,
+match, and set counts. Confirm that restoring replaces all current data
+and settings. Excel export is a report, not a restore mechanism.
 
 Workspace navigation combines icons and labels, with a moving highlight
 for the active workspace. Controls give brief hover and press feedback.

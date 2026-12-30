@@ -102,6 +102,7 @@ label :is(input, select, textarea) { color: var(--text); font-weight: 480; }
 fieldset { min-width: 0; border: 1px solid var(--edge); border-radius: var(--radius); padding: 0.7rem; }
 legend { padding-inline: 0.35rem; color: var(--muted); font-size: 0.86rem; font-weight: 680; }
 .error { margin-block: 0.6rem; padding: 0.5rem 0.75rem; border-radius: var(--control-radius); color: var(--danger); background: var(--danger-bg); font-weight: 650; }
+.backup-filename { overflow-wrap: anywhere; }
 button.destructive { color: var(--danger); }
 .unavailable { color: var(--muted); font-size: 0.875rem; }
 

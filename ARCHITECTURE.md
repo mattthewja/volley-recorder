@@ -48,7 +48,11 @@ IDs link records, never display name or row index. Snapshot relevant roster/posi
 - Session undo history stores before/after patches or reversible commands for data operations. Undo/redo apply transactions, update dependent views, and only move history on success. New operation clears redo; restoration resets history. Durable entry history is for review and does not replace session undo or the aggregate records. Document whether editing form commits per cell or explicit submit; do not create undo steps for uncommitted keystrokes.
 - Set completion separate status, editable without mandatory lock. Historical corrections invalidate relevant report cache; simplest recompute.
 - Never persist calculated metrics as independently editable fields. No team/season total tables unless profiling proves need (not expected).
-- Backup uses SQLite-consistent snapshot (e.g. backup API; not unsafe file copy with WAL). Validate schema/integrity/compatibility before restore, stage and safely swap after confirmation; preserve old DB if swap fails. Store complete user data/settings; no automatic cloud transfer. Manual backups only.
+- Backup uses SQLite's online backup API and publishes a completed snapshot
+  without overwriting existing files. Restore validates a private snapshot's
+  schema and integrity before confirmation, then uses SQLite's backup
+  transaction to replace the active database in one commit. Session Undo/Redo
+  is cleared after restore. Backups contain complete saved data and settings.
 - File IO uses explicit user-chosen destination; XLSX snapshot data, not formula expressions. Treat user text as text (including leading =/+/-/@), avoid formula injection. No source workbook mutations.
 - Migrations transactional where supported; test from prior supported schema; reject unsupported newer backups rather than corrupt them.
 

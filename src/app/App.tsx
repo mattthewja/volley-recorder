@@ -32,6 +32,7 @@ export function App() {
   const [rolesFrom, setRolesFrom] = useState<"players" | "settings">("players");
   const [rolesDialog, setRolesDialog] = useState<RoleCatalog>();
   const [settingsDirty, setSettingsDirty] = useState(false);
+  const [restoreNotice, setRestoreNotice] = useState(false);
   const [preferencesDraft, setPreferencesDraft] = useState<Preferences>();
   const [pendingScreen, setPendingScreen] = useState<WorkspacePage>();
   const [detail, setDetail] = useState<DetailPage>();
@@ -40,6 +41,7 @@ export function App() {
   const activePage = screen === "roles" ? rolesFrom : screen;
 
   function navigate(page: WorkspacePage) {
+    setRestoreNotice(false);
     if (activePage === "settings" && page !== "settings" && settingsDirty) {
       setPendingScreen(page);
       return;
@@ -172,6 +174,7 @@ export function App() {
   );
   return <main>
     {busy && <p role="status">Working…</p>}
+    {restoreNotice && <p role="status">Database restored.</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {detail?.kind === "season" && detailSeason && <SeasonEditor season={detailSeason} busy={busy}
       onSave={changeDirectory} onCancel={() => openDetail()} />}
@@ -212,7 +215,16 @@ export function App() {
             disabled={busy} onClick={() => navigate("settings")}><ViewIcon name="settings" /></button>
         </nav>
       </header>
-      {activePage === "settings" && <div hidden={screen !== "settings"}><Settings data={data} busy={busy}
+       {activePage === "settings" && <div hidden={screen !== "settings"}><Settings data={data} busy={busy}
+         run={run} onRestored={(restored) => {
+           histories.current.clear();
+           setSeasonId(undefined);
+           setPreferencesDraft(undefined);
+           setSettingsDirty(false);
+           setScreen("matches");
+           setRestoreNotice(true);
+           setData(restored);
+         }}
         draft={preferencesDraft ?? data.preferences} onPreview={setPreferencesDraft}
         onRoles={() => openRoles("settings")} onDirtyChange={setSettingsDirty}
         onPreferences={async (next) => {

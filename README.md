@@ -30,6 +30,16 @@ Live scoring, manual rotation tallies, Excel export, and in-app backup/restore
 are outside this trial. Use the
 [operator checklist](END_USER_VALIDATION.md) to record feedback.
 
+## Back up and restore your data
+
+In builds with **Settings → Database backup**, use **Save backup…** to save
+all recordings, rosters, history, and settings to a new `.sqlite3` file.
+Use **Restore from backup…** to review a validated file before replacing
+the current database. Save a separate backup first if you need to keep newer
+changes. Close other windows using that database before restoring.
+Restore currently accepts files that match the app's current database schema.
+A database backup is for recovery; it is not an Excel report.
+
 ## Develop
 
 Install Node.js (22.12+ on the 22 line, or 24+), npm, stable Rust, and the

@@ -4,8 +4,10 @@ import type { Preferences } from "../../model/preferences";
 import type { Shortcuts } from "../../model/recording";
 import { playFeedback, prepareFeedback } from "../../ui/feedback";
 import { ShortcutSettings } from "./ShortcutSettings";
+import { DatabaseSettings } from "./DatabaseSettings";
+import type { RunTask } from "../../app/useTask";
 
-export function Settings({ data, busy, draft, onPreview, onPreferences, onShortcuts, onRoles, onDirtyChange }: {
+export function Settings({ data, busy, draft, onPreview, onPreferences, onShortcuts, onRoles, onDirtyChange, run, onRestored }: {
   data: Overview;
   busy: boolean;
   draft: Preferences;
@@ -14,9 +16,11 @@ export function Settings({ data, busy, draft, onPreview, onPreferences, onShortc
   onShortcuts: (shortcuts: Shortcuts) => Promise<boolean>;
   onRoles: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  run: RunTask;
+  onRestored: (data: Overview) => void;
 }) {
   const [saved, setSaved] = useState(false);
-  const [section, setSection] = useState<"graphics" | "shortcuts">("graphics");
+  const [section, setSection] = useState<"graphics" | "shortcuts" | "database">("graphics");
   const [shortcutsDirty, setShortcutsDirty] = useState(false);
   const current = data.preferences;
   const preferencesDirty = draft.theme !== current.theme || draft.interface_size !== current.interface_size ||
@@ -44,6 +48,8 @@ export function Settings({ data, busy, draft, onPreview, onPreferences, onShortc
           {shortcutsDirty && <span aria-hidden="true"> •</span>}
         </button>
         <button disabled={busy} onClick={onRoles}>Positions and team roles <span aria-hidden="true">↗</span></button>
+        <button aria-current={section === "database" ? "page" : undefined}
+          disabled={busy} onClick={() => setSection("database")}>Database backup</button>
       </nav>
       <div className="panel settings-content">
         <section hidden={section !== "graphics"} aria-labelledby="graphics-heading">
@@ -84,6 +90,7 @@ export function Settings({ data, busy, draft, onPreview, onPreferences, onShortc
         <div hidden={section !== "shortcuts"}>
           <ShortcutSettings saved={data.shortcuts} busy={busy} onSave={onShortcuts} onDirtyChange={setShortcutsDirty} />
         </div>
+        <div hidden={section !== "database"}><DatabaseSettings busy={busy} run={run} onRestored={onRestored} /></div>
       </div>
     </div>
   </section>;

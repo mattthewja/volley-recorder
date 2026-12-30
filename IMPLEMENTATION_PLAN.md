@@ -400,8 +400,12 @@ reopened the saved history without changing the regular trial database.
 A separate validation install verified an empty start, recording and
 restart, and migration of a Preview 1 database copy from v9 to v14 with
 scores, counts, and entry history intact. The existing Preview 1 install
-was left in place. Clean-machine installation and the real-set trial
-remain pending.
+was left in place.
+
+**Clean-machine verification (#9):** the operator reported that the
+published Preview 2 installer passed on Windows 11. WebView2 was
+installed and the Start menu workflow worked. The exact OS build and
+installer prompts were not reported. The real-set trial (#2) remains open.
 
 ### First stable GitHub release
 
@@ -437,6 +441,14 @@ mean when definitions change.
 
 ## M4 — Reports and data portability
 Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, and full database backup/restore. Build XLSX snapshots at the end of the first stable release's feature work.
+
+**Database backup verification (#8):** Windows native Save/Open dialogs and
+the restore confirmation were exercised against an isolated Spring 2027
+database. A corrupt file and a cancelled restore left the live data
+unchanged. Confirmed restore recovered settings and Match Review data
+after restart. Rust tests cover an active WAL database, a busy restore,
+incompatible schema, and preserving the validated snapshot if the selected
+file changes before confirmation.
 
 **Gate:** independently recompute fixtures and compare report/export; open workbook in Excel-compatible reader; ensure data exported as numeric values/percentages, definitions, notes and all raw context bins. Back up, modify, restore and verify all data/settings. Reject corrupted/incompatible restore; previous DB stays usable.
 
