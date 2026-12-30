@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from "react";
 
-export function ConfirmRemoval({ label, title, details, confirmLabel, busy, onConfirm }: {
+export function ConfirmRemoval({ label, accessibleLabel, title, details, confirmLabel, busy, onConfirm }: {
   label: string;
+  accessibleLabel?: string;
   title: string;
   details: string;
   confirmLabel: string;
@@ -13,7 +14,7 @@ export function ConfirmRemoval({ label, title, details, confirmLabel, busy, onCo
   const detailsId = useId();
   const [error, setError] = useState("");
   return <>
-    <button type="button" disabled={busy} onClick={() => {
+    <button type="button" aria-label={accessibleLabel} disabled={busy} onClick={() => {
       setError("");
       dialog.current?.showModal();
     }}>{label}</button>

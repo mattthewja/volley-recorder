@@ -42,6 +42,7 @@ fn main() {
             commands::cancel_restore,
             commands::change_role,
             commands::change_team_role,
+            commands::change_year_option,
             commands::change_directory,
             commands::change_match_roster,
             commands::change_lineup,

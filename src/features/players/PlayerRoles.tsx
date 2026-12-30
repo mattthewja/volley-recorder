@@ -1,24 +1,26 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { RoleChange, TeamRoleChange } from "../../desktop/contracts";
-import type { Role, TeamRole } from "../../model/roster";
+import type { NamedRosterOptionChange, RoleChange } from "../../desktop/contracts";
+import type { Role, TeamRole, YearOption } from "../../model/roster";
 import { ActionDialog } from "../../ui/ActionDialog";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
-import { TeamRoles } from "./TeamRoles";
+import { NamedRosterOptions } from "./NamedRosterOptions";
 import { Toast, useToast } from "../../ui/Toast";
 
-export type RoleCatalog = "positions" | "team_roles";
+export type RoleCatalog = "positions" | "team_roles" | "year_options";
 
 type Props = {
   roles: Role[];
   teamRoles: TeamRole[];
+  yearOptions: YearOption[];
   busy: boolean;
   onChange: (change: RoleChange) => Promise<string | null>;
-  onTeamRoleChange: (change: TeamRoleChange) => Promise<string | null>;
+  onTeamRoleChange: (change: NamedRosterOptionChange) => Promise<string | null>;
+  onYearOptionChange: (change: NamedRosterOptionChange) => Promise<string | null>;
   onBack: () => void;
   backLabel: string;
 };
 
-export function PlayerRoles({ roles, teamRoles, busy, onChange, onTeamRoleChange, onBack, backLabel, modal,
+export function PlayerRoles({ roles, teamRoles, yearOptions, busy, onChange, onTeamRoleChange, onYearOptionChange, onBack, backLabel, modal,
   initialCatalog = "positions" }: Props & { modal?: boolean; initialCatalog?: RoleCatalog }) {
   const [catalog, setCatalog] = useState(initialCatalog);
   const [editing, setEditing] = useState<"new" | Role>();
@@ -88,14 +90,21 @@ export function PlayerRoles({ roles, teamRoles, busy, onChange, onTeamRoleChange
 
   const content = <>
     <button type="button" disabled={busy} onClick={back}>{backLabel}</button>
-    <h2 id={titleId} ref={heading} tabIndex={-1}>Positions and team roles</h2>
-    <div className="toolbar" role="group" aria-label="Role catalogs">
+    <h2 id={titleId} ref={heading} tabIndex={-1}>Roster options</h2>
+    <div className="toolbar" role="group" aria-label="Roster catalogs">
       <button type="button" disabled={busy} aria-pressed={catalog === "positions"}
         onClick={() => setCatalog("positions")}>Volleyball positions</button>
       <button type="button" disabled={busy} aria-pressed={catalog === "team_roles"}
         onClick={() => setCatalog("team_roles")}>Team roles</button>
+      <button type="button" disabled={busy} aria-pressed={catalog === "year_options"}
+        onClick={() => setCatalog("year_options")}>Year options</button>
     </div>
-    {catalog === "positions" ? positions : <TeamRoles roles={teamRoles} busy={busy} onChange={onTeamRoleChange} notify={toast.notify} />}
+    {catalog === "positions" && positions}
+    {catalog === "team_roles" && <NamedRosterOptions options={teamRoles} singular="team role" title="Team roles"
+      description="Team roles describe how a player fits into a season’s roster." busy={busy} onChange={onTeamRoleChange} notify={toast.notify} />}
+    {catalog === "year_options" && <NamedRosterOptions options={yearOptions} singular="year option" title="Year options"
+      description="Year options describe a player’s academic or program year for a season. Existing labels outside this list stay on the roster until edited."
+      busy={busy} onChange={onYearOptionChange} notify={toast.notify} />}
     <Toast {...toast} />
   </>;
 

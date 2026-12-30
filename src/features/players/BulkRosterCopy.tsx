@@ -11,7 +11,7 @@ type Props = {
   overview: Overview;
   target: Season;
   busy: boolean;
-  onChange: (change: DirectoryChange) => Promise<boolean>;
+  onChange: (change: DirectoryChange) => Promise<string | null>;
   onClose: (added?: number) => void;
 };
 
@@ -91,9 +91,9 @@ export function BulkRosterCopy({ overview, target, busy, onChange, onClose }: Pr
       player_id: player.id, source_id: source.season.id, expected_source: source.details, fields,
     }] : []);
     if (!selected.length) return;
-    const saved = await onChange({ kind: "copy_roster", season_id: target.id, rows: selected });
-    if (saved) close(selected.length);
-    else setError("No players were copied. Review the roster and source seasons before trying again.");
+    const failure = await onChange({ kind: "copy_roster", season_id: target.id, rows: selected });
+    if (failure) setError(failure);
+    else close(selected.length);
   }
 
   return <dialog ref={dialog} className="bulk-roster-dialog" aria-labelledby="bulk-copy-title" onCancel={(event) => {

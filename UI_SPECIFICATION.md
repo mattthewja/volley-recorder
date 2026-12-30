@@ -151,6 +151,17 @@ switching views. Roster filters change which rows appear; the report’s
 scope and calculations are independent. The statistics view shares the
 player report filters and keeps each player visible while its wider columns scroll.
 
+Each Roster details row offers **Remove from season roster…**. Confirm the
+player and season before removing the membership. Keep the directory profile,
+other memberships, existing match rosters, and recorded statistics.
+
+Use **Manage year options…** on the roster or in a season member’s edit form
+to add, rename, or remove choices. Start with **First year**, **Second year**,
+**Third year**, **Fourth year**, and **4+**. Normalize clear legacy equivalents;
+retain other existing labels as assignments without adding them to the catalog.
+Renames update assignments that use that choice. Removal keeps existing
+assignments visible and removes the option for new selections.
+
 ## Settings / file operations
 Open **Settings** with the gear in the workspace navigation. Its **Graphics
 & audio** section contains theme (system, light, or dark), interface size,
@@ -161,14 +172,14 @@ preview as they change. Show **Unsaved changes** next to the save button,
 and show a toast after a successful save. **Restore defaults…** asks before
 replacing saved shortcuts and discarding shortcut drafts.
 
-**Players → Manage roles** opens separate **Volleyball positions** and
-**Team roles** catalogs. Settings links to the same editor. Player forms
-can manage positions and a season member's form can open team roles
+**Players → Manage roles** opens separate **Volleyball positions**,
+**Team roles**, and **Year options** catalogs. Settings links to the same editor.
+Player forms can manage positions and a season member's form can open team roles or year options
 directly without losing unfinished changes.
 Volleyball positions have an editable color and an optional short name.
 Show the full name with ellipsis when no short name is set and space runs
 out. Position names and nonblank short names must each be unique, ignoring
-case. A duplicate position name, short name, or team-role name shows one
+case. A duplicate position name, short name, team-role name, or year option shows one
 error toast inside the editor and leaves the draft intact. Successful
 catalog changes show a toast after the editor closes.
 Team roles are optional season assignments with an editable name and no

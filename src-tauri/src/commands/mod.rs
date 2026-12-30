@@ -7,6 +7,7 @@ use crate::sqlite::{
     BackupSummary, DirectoryChange, HistoryEntry, LineupChange, MatchResultChange, MatchReview,
     MatchRosterChange, OpenSetRecording, Overview, Preferences, PreparedRestore, RecordRemoval,
     ReportMatch, RoleChange, SaveResult, SetChange, SetLineup, Setup, Store, TeamRoleChange,
+    YearOptionChange,
 };
 
 type Database<'a> = State<'a, Result<Mutex<Store>, String>>;
@@ -161,6 +162,11 @@ pub fn change_role(db: Database<'_>, change: RoleChange) -> Result<(), String> {
 #[tauri::command]
 pub fn change_team_role(db: Database<'_>, change: TeamRoleChange) -> Result<(), String> {
     with_store(db, |store| store.change_team_role(change))
+}
+
+#[tauri::command]
+pub fn change_year_option(db: Database<'_>, change: YearOptionChange) -> Result<(), String> {
+    with_store(db, |store| store.change_year_option(change))
 }
 
 #[tauri::command]

@@ -7,9 +7,11 @@ import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
 import { Jersey } from "../../ui/Jersey";
 import { PositionBadge } from "../../ui/PositionBadge";
+import type { Notify } from "../../ui/Toast";
 import { nameFields, PlayerProfileFields, profileFields, readPlayerProfile } from "./PlayerDetails";
 import { PlayerFilterChoices } from "./PlayerFilterChoices";
 import { searchTerms, searchText } from "./playerSearch";
+import { RemoveSeasonMembership } from "./RemoveSeasonMembership";
 
 type PlayerContext = {
   overview: Overview;
@@ -133,23 +135,22 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
   </section>;
 }
 
-export function PlayerManagement({ player, overview, target, busy, onChange, onRemove }: PlayerContext & {
+export function PlayerManagement({ player, overview, target, busy, onChange, onRemove, notify }: PlayerContext & {
   player: Player;
   onRemove: (removal: RecordRemoval) => Promise<string | null>;
+  notify: Notify;
 }) {
   const [copyOpen, setCopyOpen] = useState(false);
-  const [profileStatus, setProfileStatus] = useState("");
   const memberships = overview.memberships.filter(({ player_id }) => player_id === player.id);
   const membership = memberships.find(({ season_id }) => season_id === target?.id);
   const sources = target && !player.archived ? eligibleSources(target, overview.seasons, memberships) : [];
 
   return <>
-    {profileStatus && <p role="status">{profileStatus}</p>}
     <div className="toolbar">
       <button disabled={busy} onClick={async () => {
         const archived = !player.archived;
         if (await onChange({ kind: "archive_player", player_id: player.id, archived })) {
-          setProfileStatus(`${player.name} ${archived ? "archived" : "restored"}.`);
+          notify(`${player.name} ${archived ? "archived" : "restored"}.`);
         }
       }}>{player.archived ? "Restore player" : "Archive player"}</button>
       <ConfirmRemoval label="Delete player…" title={`Delete ${player.name} permanently?`}
@@ -157,11 +158,8 @@ export function PlayerManagement({ player, overview, target, busy, onChange, onR
         confirmLabel="Delete player permanently" busy={busy}
         onConfirm={() => onRemove({ kind: "player", player_id: player.id, expected_name: player.name })} />
       {target && <>
-        {membership ? <ConfirmRemoval key={`${target.id}:${player.id}`} label="Remove from season roster…"
-          title={`Remove ${player.name} from ${target.name}?`}
-          details="This removes their membership and season details. Their profile, existing match rosters, and recorded stats stay intact."
-          confirmLabel="Remove from season roster" busy={busy}
-          onConfirm={() => onRemove({ kind: "membership", player_id: player.id, season_id: target.id })} />
+        {membership ? <RemoveSeasonMembership key={`${target.id}:${player.id}`} playerId={player.id}
+          playerLabel={player.name} season={target} busy={busy} onRemove={onRemove} />
         : <button disabled={busy || player.archived} onClick={() => void onChange({
           kind: "add_membership", player_id: player.id, season_id: target.id,
         })}>Add to season without copying</button>}

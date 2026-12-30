@@ -21,8 +21,10 @@ pub use backups::{BackupSummary, PreparedRestore};
 pub use history::HistoryEntry;
 pub use lineups::{LineupChange, SetLineup};
 pub use preferences::{Preferences, RoleChange, TeamRoleChange};
+mod year_options;
 pub use recordings::{MatchReview, OpenSetRecording, ReportMatch, SaveResult};
 pub use results::MatchResultChange;
+pub use year_options::YearOptionChange;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -163,6 +165,7 @@ pub struct Overview {
     preferences: Preferences,
     roles: Vec<preferences::Role>,
     team_roles: Vec<preferences::TeamRole>,
+    year_options: Vec<year_options::YearOption>,
 }
 
 #[derive(Deserialize)]
@@ -308,7 +311,7 @@ impl Store {
         conn.pragma_update(None, "synchronous", "FULL")?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        const MIGRATIONS: [&str; 14] = [
+        const MIGRATIONS: [&str; 15] = [
             include_str!("../../migrations/001_recorder.sql"),
             include_str!("../../migrations/002_set_workspace.sql"),
             include_str!("../../migrations/003_player_directory.sql"),
@@ -323,6 +326,7 @@ impl Store {
             include_str!("../../migrations/012_lineup_swap_undo_and_role_colors.sql"),
             include_str!("../../migrations/013_remove_reclassification.sql"),
             include_str!("../../migrations/014_team_roles.sql"),
+            include_str!("../../migrations/015_year_options.sql"),
         ];
         let version = usize::try_from(version)?;
         if version > MIGRATIONS.len() {
@@ -434,6 +438,7 @@ impl Store {
         let preferences = preferences::read(&conn)?;
         let roles = preferences::roles(&conn)?;
         let team_roles = preferences::team_roles(&conn)?;
+        let year_options = year_options::year_options(&conn)?;
         conn.commit()?;
         Ok(Overview {
             seasons,
@@ -446,6 +451,7 @@ impl Store {
             preferences,
             roles,
             team_roles,
+            year_options,
         })
     }
 
@@ -995,7 +1001,8 @@ mod tests {
             players.push(player_id);
         }
         store.0.execute_batch(
-            "DROP TABLE team_roles;
+            "DROP TABLE year_options;
+             DROP TABLE team_roles;
              INSERT INTO roles (name) VALUES ('Captain'), ('Starter'), ('Bench'), ('Back-row specialist');
              PRAGMA user_version = 13;",
         ).unwrap();
@@ -2884,16 +2891,100 @@ mod tests {
     }
 
     #[test]
+    fn migrates_clear_year_labels_and_keeps_other_assignments_out_of_the_catalog() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("volley.sqlite3");
+        let mut store = Store::open(&path).unwrap();
+        let (_, first) = sample_set(&mut store);
+        let season = store.overview().unwrap().seasons[0].id;
+        let second = store
+            .setup(Setup::Player {
+                season_id: Some(season),
+                profile: first_name_only("Jordan"),
+            })
+            .unwrap();
+        for (player, year) in [(first, " YEAR 2 "), (second, "Redshirt")] {
+            store
+                .0
+                .execute(
+                    "UPDATE season_roster SET year = ? WHERE season_id = ? AND player_id = ?",
+                    params![year, season, player],
+                )
+                .unwrap();
+        }
+        store
+            .0
+            .execute_batch("DROP TABLE year_options; PRAGMA user_version = 14;")
+            .unwrap();
+        drop(store);
+
+        let mut store = Store::open(&path).unwrap();
+        let overview = serde_json::to_value(store.overview().unwrap()).unwrap();
+        let names: Vec<_> = overview["year_options"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|option| option["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "First year",
+                "Second year",
+                "Third year",
+                "Fourth year",
+                "4+"
+            ]
+        );
+        let year = |store: &Store, player| {
+            roster_details(&store.0, season, player)
+                .unwrap()
+                .unwrap()
+                .year
+        };
+        assert_eq!(year(&store, first).as_deref(), Some("Second year"));
+        assert_eq!(year(&store, second).as_deref(), Some("Redshirt"));
+        assert!(store
+            .change_year_option(YearOptionChange::Add {
+                name: " SECOND YEAR ".into()
+            })
+            .is_err());
+        store
+            .change_year_option(YearOptionChange::Add {
+                name: "Graduate".into(),
+            })
+            .unwrap();
+        let id = overview["year_options"][1]["id"].as_i64().unwrap();
+        store
+            .change_year_option(YearOptionChange::Rename {
+                id,
+                name: "Year two".into(),
+            })
+            .unwrap();
+        assert_eq!(year(&store, first).as_deref(), Some("Year two"));
+        store
+            .change_year_option(YearOptionChange::Delete { id })
+            .unwrap();
+        drop(store);
+        let reopened = Store::open(&path).unwrap();
+        assert_eq!(year(&reopened, first).as_deref(), Some("Year two"));
+        assert_eq!(year(&reopened, second).as_deref(), Some("Redshirt"));
+        let overview = serde_json::to_value(reopened.overview().unwrap()).unwrap();
+        assert_eq!(overview["year_options"].as_array().unwrap().len(), 5);
+        assert_eq!(overview["year_options"][4]["name"], "Graduate");
+    }
+
+    #[test]
     fn rejects_newer_schema_without_modifying_it() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("volley.sqlite3");
         let future = Connection::open(&path).unwrap();
-        future.pragma_update(None, "user_version", 15).unwrap();
+        future.pragma_update(None, "user_version", 16).unwrap();
         assert!(Store::open(&path).is_err());
         let version: i64 = future
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 15);
+        assert_eq!(version, 16);
     }
 
     #[test]

@@ -6,6 +6,7 @@ import type { Season } from "../../model/roster";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { ActionDialog } from "../../ui/ActionDialog";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
+import type { Notify } from "../../ui/Toast";
 import { PlayerProfileFields, readPlayerProfile } from "../players/PlayerDetails";
 import type { ReportSelection } from "../players/reportSelection";
 import { BulkRosterCopy } from "../players/BulkRosterCopy";
@@ -24,13 +25,14 @@ type Props = {
   onEditPlayer: (playerId: number, seasonId: number) => void;
   onOpen: (matchId: number, setId?: number) => Promise<void>;
   onRemove: (removal: RecordRemoval) => Promise<string | null>;
-  onChange: (change: DirectoryChange) => Promise<boolean>;
+  onChange: (change: DirectoryChange) => Promise<string | null>;
   onManageRoles: () => void;
+  onManageYears: () => void;
+  notify: Notify;
 };
 
-export function MatchesPage({ overview, season, busy, run, reload, onSeason, onEditSeason, onPlayerSummary, onEditPlayer, onOpen, onRemove, onChange, onManageRoles }: Props) {
+export function MatchesPage({ overview, season, busy, run, reload, onSeason, onEditSeason, onPlayerSummary, onEditPlayer, onOpen, onRemove, onChange, onManageRoles, onManageYears, notify }: Props) {
   const [create, setCreate] = useState<"season" | "player" | "match" | "existing" | "copy">();
-  const [added, setAdded] = useState<number>();
   const roster = overview.memberships.filter(({ season_id }) => season_id === season?.id);
   const matches = overview.matches.filter(({ season_id }) => season_id === season?.id);
   const candidates = season ? matchRosterCandidates(overview, season.id) : [];
@@ -48,10 +50,7 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
       </div>
       <div className="toolbar">
         {season && <label>Current season
-          <select value={season.id} disabled={busy} onChange={(event) => {
-            setAdded(undefined);
-            onSeason(Number(event.target.value));
-          }}>
+          <select value={season.id} disabled={busy} onChange={(event) => onSeason(Number(event.target.value))}>
             {overview.seasons.map(({ id, name, start_date }) => <option key={id} value={id}>{name} · {start_date}</option>)}
           </select>
         </label>}
@@ -71,13 +70,13 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
           <div className="toolbar">
             <button className="primary" disabled={busy} onClick={() => setCreate("existing")}>Add existing players…</button>
             <button disabled={busy} onClick={() => setCreate("player")}>New player…</button>
-            <button disabled={busy} onClick={() => { setAdded(undefined); setCreate("copy"); }}>Copy season roster…</button>
+            <button disabled={busy} onClick={() => setCreate("copy")}>Copy season roster…</button>
+            <button disabled={busy} onClick={onManageYears}>Manage year options…</button>
           </div>
         </div>
-        {added !== undefined && <p role="status">{added} {added === 1 ? "player" : "players"} added to {season.name}.</p>}
         <SeasonRoster season={season} seasons={overview.seasons} memberships={roster} players={overview.players} roles={overview.roles} busy={busy}
           onOpen={(playerId, selection) => onPlayerSummary(playerId, season.id, selection)}
-          onEdit={(playerId) => onEditPlayer(playerId, season.id)} />
+          onEdit={(playerId) => onEditPlayer(playerId, season.id)} onRemove={onRemove} />
       </section>
       <section className="panel match-list-panel">
         <div className="section-heading"><h2>Matches</h2>
@@ -112,18 +111,17 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
     </CreateRecordDialog>}
     {create === "player" && season && <CreateRecordDialog title={`New player · ${season.name}`} onClose={() => setCreate(undefined)}
       onCreate={(fields) => desktop.setup({ kind: "player", season_id: season.id, profile: readPlayerProfile(fields) })}
-      onCreated={() => void run(async () => { await reload(); })}>
+      onCreated={() => void run(async () => { await reload(); notify(`Player added to ${season.name}.`); })}>
       <PlayerProfileFields roles={overview.roles} onManageRoles={onManageRoles} />
     </CreateRecordDialog>}
-    {create === "existing" && season && <ActionDialog title={`Add existing players · ${season.name}`}
+    {create === "existing" && season && <ActionDialog title={`Add existing players · ${season.name}`} toastErrors
       submitLabel="Add selected players" disabled={!available.length} onClose={() => setCreate(undefined)}
       onSave={async (fields) => {
         const ids = fields.getAll("player_id").map(Number);
         if (!ids.length) return "Select at least one player.";
-        if (!await onChange({ kind: "add_season_players", season_id: season.id, player_ids: ids })) {
-          return "Players could not be added. Try again.";
-        }
-        setAdded(ids.length);
+        const failure = await onChange({ kind: "add_season_players", season_id: season.id, player_ids: ids });
+        if (failure) return failure;
+        notify(`${ids.length} ${ids.length === 1 ? "player" : "players"} added to ${season.name}.`);
         return null;
       }}>
       {available.length ? <div className="dialog-picker">
@@ -134,7 +132,10 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
       </div> : <p>No available directory players to add.</p>}
     </ActionDialog>}
     {create === "copy" && season && <BulkRosterCopy target={season} overview={overview} busy={busy}
-      onChange={onChange} onClose={(count) => { setCreate(undefined); setAdded(count); }} />}
+      onChange={onChange} onClose={(count) => {
+        setCreate(undefined);
+        if (count !== undefined) notify(`${count} ${count === 1 ? "player" : "players"} copied to ${season.name}.`);
+      }} />}
     {create === "match" && season && <CreateRecordDialog title="New match" onClose={() => setCreate(undefined)}
       onCreate={(fields) => desktop.setup({ kind: "match", season_id: season.id, opponent: requiredText(fields, "opponent"),
         played_on: String(fields.get("date")) || null, player_ids: fields.getAll("player_id").map(Number),
