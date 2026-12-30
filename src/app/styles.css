@@ -23,6 +23,8 @@
   --hero-ink: #f5fcf8;
   --hero-muted: #bdd9ce;
   --focus: light-dark(#126d68, #a0f2d6);
+  --chart-track: light-dark(#cbd9d4, #36514d);
+  --chart-track-edge: light-dark(#718780, #819b94);
   --chart-favorable: light-dark(#117a47, #65d696);
   --chart-unfavorable: light-dark(#ae3340, #f48389);
   --chart-midpoint: light-dark(#bf9a48, #d5ad62);
@@ -42,7 +44,7 @@
 :root[data-interface-size="small"] { font-size: 90%; }
 :root[data-interface-size="large"] { font-size: 115%; }
 :root[data-animations="false"] { --control-motion: 0ms; --selection-motion: 0ms; --press-scale: 1; --hover-shift: 0px; }
-:root[data-animations="false"] :is(.chart-bar, .chart-reference, .chart-band, .chart-value-marker) { transition: none; }
+:root[data-animations="false"] :is(.chart-bar, .chart-reference, .chart-band) { transition: none; }
 body { margin: 0; background: var(--canvas); color: var(--text); }
 main { max-width: 86rem; margin: auto; padding: clamp(0.85rem, 2.35vw, 2rem) clamp(0.85rem, 2.35vw, 2rem) 2rem; }
 h1, h2, h3, h4, p { margin-block: 0; }
@@ -552,10 +554,17 @@ dialog label.inline { white-space: normal; }
 .chart-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.26rem; font-variant-numeric: tabular-nums; }
 .chart-value > span:first-child { display: inline-flex; gap: 0.28rem; align-items: center; }
 .player-swatch { display: inline-block; inline-size: 0.68rem; block-size: 0.68rem; border-radius: 50%; }
-.chart-track { position: relative; margin: 0.25rem 0.25rem 0.25rem 0; height: 0.63rem; background: var(--subtle); border-radius: 0.3rem; }
-.chart-bar, .chart-band, .chart-reference, .chart-value-marker { position: absolute; inset-block: 0; }
-.chart-bar { left: 0; border-radius: 0.3rem; transition: width 220ms ease-out, background-color 220ms ease-out; }
-.chart-value-marker { width: 0.35rem; transform: translateX(-50%); border-radius: 0.25rem; transition: left 220ms ease-out, background-color 220ms ease-out; }
+.chart-track {
+  position: relative;
+  margin: 0.25rem 0.25rem 0.25rem 0;
+  height: 0.63rem;
+  background: var(--chart-track);
+  outline: 1px solid var(--chart-track-edge);
+  border-radius: 0.3rem;
+}
+.chart-fill { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.chart-bar, .chart-band, .chart-reference { position: absolute; inset-block: 0; }
+.chart-bar { left: 0; transition: width 220ms ease-out, background-color 220ms ease-out; }
 .chart-band { inset-block: -0.15rem; background: color-mix(in srgb, var(--text) 12%, transparent); border: 1px solid var(--muted); border-radius: 0.2rem; min-inline-size: 1px; transition: width 220ms ease-out, left 220ms ease-out; }
 .chart-reference { inset-block: -0.2rem; border-left: 2px dashed var(--text); transition: left 220ms ease-out; }
 .chart-measures .chart-range { display: flex; justify-content: space-between; gap: 0.4rem; }
@@ -567,7 +576,7 @@ dialog label.inline { white-space: normal; }
 .match-trend circle { fill: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   :root { --control-motion: 0ms; --selection-motion: 0ms; --press-scale: 1; --hover-shift: 0px; }
-  .chart-bar, .chart-reference, .chart-band, .chart-value-marker { transition: none; }
+  .chart-bar, .chart-reference, .chart-band { transition: none; }
 }
 @media (max-width: 62rem) {
   .season-content { grid-template-columns: minmax(0, 1fr); }

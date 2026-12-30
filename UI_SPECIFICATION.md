@@ -138,6 +138,14 @@ Won, Lost, or Tied as text with a result color. Player summary and comparison
 can filter by set outcome and match outcome independently.
 
 ## Layout validation
+In every visual that represents a value on a bounded bar, make the full
+track visible from start to end in light and dark themes, even when the
+bar is empty, partially filled, or full. Keep the value fill, reference
+marks, and bands distinguishable from the track. End the value fill with
+a straight edge clipped to the track's shape; it must never extend beyond
+the track. The track shows the displayed range; a reference mark can sit
+anywhere within it.
+
 Use visible, mutually exclusive buttons for short lists of frequent choices,
 such as stat categories. Show the selected choice and support keyboard
 navigation. Use dropdowns for longer or changing lists, such as matches.

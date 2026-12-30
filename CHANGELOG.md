@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The full statistics bar range is easier to see in Player Summary and
+  Player Comparison in both themes.
+
 ### Removed
 - Bulk attack reclassification and its history entries. Edit raw counts
   directly or correct a saved action.

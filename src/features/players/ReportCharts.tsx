@@ -56,10 +56,9 @@ export function MetricBars({ rows, compare, referenceLabel, perSet }: {
                   {performance && <small> · {performance.label}</small>}
                 </div>
                 {range && <div className="chart-track" aria-hidden="true">
-                  {value !== null && <>
+                  {value !== null && <span className="chart-fill">
                     <span className="chart-bar" style={{ width: `${end}%`, background: color }} />
-                    <span className="chart-value-marker" style={{ left: `${end}%`, background: color }} />
-                  </>}
+                  </span>}
                   {band && <span className="chart-band" style={{
                     left: `${position(band.min)}%`, width: `${position(band.max) - position(band.min)}%`,
                   }} />}
