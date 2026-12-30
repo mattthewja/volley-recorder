@@ -5,7 +5,7 @@ import { MatchesPage } from "../features/matches/MatchesPage";
 import { MatchWorkspace } from "../features/matches/MatchWorkspace";
 import { SeasonEditor } from "../features/matches/SeasonEditor";
 import { PlayerEditor, PlayerSummary } from "../features/players/PlayerDetails";
-import { PlayerDirectory, PlayerManagement } from "../features/players/PlayerDirectory";
+import { PlayerDirectory, PlayerProfileActions, PlayerSeasonDetails } from "../features/players/PlayerDirectory";
 import { PlayerRoles, type RoleCatalog } from "../features/players/PlayerRoles";
 import { PlayerReporting } from "../features/players/PlayerReporting";
 import type { ReportSelection } from "../features/players/reportSelection";
@@ -22,7 +22,7 @@ import { prepareFeedback } from "../ui/feedback";
 type DetailPage =
   | { kind: "season"; seasonId: number }
   | { kind: "player"; playerId: number; seasonId?: number; origin: "roster" | "directory";
-    view: "summary" | "edit" | "compare"; fromSummary?: boolean; reportSelection?: ReportSelection };
+    view: "summary" | "edit" | "compare"; editSeasonId?: number; fromSummary?: boolean; reportSelection?: ReportSelection };
 type WorkspacePage = "matches" | "players" | "settings";
 
 export function App() {
@@ -188,9 +188,6 @@ export function App() {
   const season = data.seasons.find(({ id }) => id === seasonId) ?? data.seasons[0];
   const detailSeason = data.seasons.find(({ id }) => id === detail?.seasonId);
   const detailPlayer = detail?.kind === "player" ? data.players.find(({ id }) => id === detail.playerId) : undefined;
-  const detailMembership = data.memberships.find(({ season_id, player_id }) =>
-    season_id === detailSeason?.id && player_id === detailPlayer?.id,
-  );
   return <main>
     {busy && <p className={reorderingRoster ? "sr-only" : undefined} role="status">Working…</p>}
     <Toast {...toast} />
@@ -202,22 +199,26 @@ export function App() {
         <button disabled={busy} onClick={() => openDetail()}>
           {detail.origin === "directory" ? "Back to players" : "Back to season roster"}
         </button>
-        <PlayerSummary player={detailPlayer} players={data.players} season={detailSeason} membership={detailMembership} busy={busy}
-          onEdit={() => openDetail({ ...detail, view: "edit", fromSummary: true })}
-          onCompare={() => openDetail({ ...detail, view: "compare" })}
-          onViewPlayer={(playerId) => openDetail({ ...detail, playerId })} />
-        <PlayerManagement key={`${detailPlayer.id}:${detailSeason?.id}`} player={detailPlayer} overview={data}
-          target={detailSeason} busy={busy} onChange={changeDirectory} onRemove={removeRecord} notify={toast.notify} />
+        <PlayerSummary player={detailPlayer} players={data.players} busy={busy}
+          actions={<PlayerProfileActions player={detailPlayer} busy={busy} onChange={changeDirectory}
+            onRemove={removeRecord} notify={toast.notify} />}
+          onEdit={() => openDetail({ ...detail, view: "edit", fromSummary: true, editSeasonId: undefined })}
+          onViewPlayer={(playerId) => openDetail({ ...detail, playerId, editSeasonId: undefined })} />
+        <PlayerSeasonDetails key={`${detailPlayer.id}:${detailSeason?.id}`} player={detailPlayer} overview={data}
+          initialSeasonId={detail.editSeasonId ?? detailSeason?.id} busy={busy} onChange={changeDirectory} onRemove={removeRecord}
+          onEditSeason={(editSeasonId) => openDetail({ ...detail, view: "edit", fromSummary: true, editSeasonId })} />
       </> : <>
         <button onClick={() => openDetail({ ...detail, view: "summary" })}>Back to player summary</button>
         <h1>Player comparison</h1>
       </>}
       <PlayerReporting player={detailPlayer} players={data.players} roles={data.roles} memberships={data.memberships} matches={data.matches}
         season={detailSeason} seasons={data.seasons}
-        compare={detail.view === "compare"} initialSelection={detail.reportSelection} />
+        compare={detail.view === "compare"} initialSelection={detail.reportSelection}
+        onCompare={(reportSelection) => openDetail({ ...detail, view: "compare", reportSelection })} />
     </>}
     {detail?.kind === "player" && detailPlayer && detail.view === "edit" &&
-      <PlayerEditor player={detailPlayer} season={detailSeason} membership={detailMembership} busy={busy}
+      <PlayerEditor key={detailPlayer.id} player={detailPlayer} seasons={data.seasons} initialSeasonId={detail.editSeasonId}
+        memberships={data.memberships.filter(({ player_id }) => player_id === detailPlayer.id)} busy={busy}
          roles={data.roles} teamRoles={data.team_roles} yearOptions={data.year_options} onManageRoles={() => setRolesDialog("positions")}
          onManageTeamRoles={() => setRolesDialog("team_roles")}
          onManageYears={() => setRolesDialog("year_options")}
@@ -265,9 +266,10 @@ export function App() {
          onTeamRoleChange={(change) => saveRoleChange(() => desktop.changeTeamRole(change))}
          onYearOptionChange={(change) => saveRoleChange(() => desktop.changeYearOption(change))}
         onBack={() => navigate(rolesFrom)} backLabel={rolesFrom === "settings" ? "Back to Settings" : "Back to Players"} />}
-      {activePage === "players" && <div hidden={screen !== "players"}><PlayerDirectory overview={data} busy={busy}
-         onRoles={() => openRoles("players")} onManageRoles={() => setRolesDialog("positions")}
-        onOpen={(playerId) => openDetail({ kind: "player", playerId, view: "summary", origin: "directory" })}
+       {activePage === "players" && <div hidden={screen !== "players"}><PlayerDirectory overview={data} busy={busy}
+          onRoles={() => openRoles("players")} onManageRoles={() => setRolesDialog("positions")}
+         onOpen={(playerId) => openDetail({ kind: "player", playerId, view: "summary", origin: "directory" })}
+         onEdit={(playerId) => openDetail({ kind: "player", playerId, view: "edit", origin: "directory" })}
         onCreated={(playerId) => void run(async () => {
           await load();
           openDetail({ kind: "player", playerId, view: "summary", origin: "directory" });
@@ -286,7 +288,7 @@ export function App() {
         onEditSeason={(id) => { setSeasonId(id); openDetail({ kind: "season", seasonId: id }); }}
         onPlayerSummary={(playerId, seasonId, reportSelection) =>
           openDetail({ kind: "player", playerId, seasonId, reportSelection, view: "summary", origin: "roster" })}
-        onEditPlayer={(playerId, seasonId) => openDetail({ kind: "player", playerId, seasonId, view: "edit", origin: "roster" })}
+         onEditPlayer={(playerId, seasonId) => openDetail({ kind: "player", playerId, seasonId, editSeasonId: seasonId, view: "edit", origin: "roster" })}
          onManageRoles={() => setRolesDialog("positions")} onManageYears={() => setRolesDialog("year_options")} />}
     </div>
       {rolesDialog && <PlayerRoles modal initialCatalog={rolesDialog} roles={data.roles} teamRoles={data.team_roles} yearOptions={data.year_options} busy={busy}

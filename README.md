@@ -315,7 +315,7 @@ table to see their summary with the same filters.
    to show a dashed reference with a ±25% band. Bars show the defined player
    range for that statistic and extend it if needed to show the benchmark.
    Choose a trend statistic and expand **Match values** for the exact values.
-3. Choose **Compare**. The player and scope carry over. Open **Players to
+3. Choose **Compare players** under **Player statistics**. The player and scope carry over. Open **Players to
    compare** to search a season roster and select individuals, or use the
    matching players as a group. **Apply** changes the displayed players;
    changing the dialog's filters alone does not. Selected player cards show

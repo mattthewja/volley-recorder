@@ -7,6 +7,7 @@ import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
 import { Jersey } from "../../ui/Jersey";
 import { PositionBadge } from "../../ui/PositionBadge";
+import { nextTableSort, RecordActions, RecordActionsHeading, RecordLink, RecordRow, SortHeading, type TableSort } from "../../ui/RecordTable";
 import type { Notify } from "../../ui/Toast";
 import { nameFields, PlayerProfileFields, profileFields, readPlayerProfile } from "./PlayerDetails";
 import { PlayerFilterChoices } from "./PlayerFilterChoices";
@@ -15,7 +16,6 @@ import { RemoveSeasonMembership } from "./RemoveSeasonMembership";
 
 type PlayerContext = {
   overview: Overview;
-  target?: Season;
   busy: boolean;
   onChange: (change: DirectoryChange) => Promise<boolean>;
 };
@@ -24,8 +24,9 @@ type NameField = typeof nameFields[number][0];
 type SortField = typeof profileFields[number][0];
 const alphabetic = new Intl.Collator(undefined, { sensitivity: "base" });
 
-export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, onManageRoles }: Pick<PlayerContext, "overview" | "busy"> & {
+export function PlayerDirectory({ overview, busy, onOpen, onEdit, onCreated, onRoles, onManageRoles }: Pick<PlayerContext, "overview" | "busy"> & {
   onOpen: (playerId: number) => void;
+  onEdit: (playerId: number) => void;
   onCreated: (playerId: number) => void;
   onRoles: () => void;
   onManageRoles: () => void;
@@ -35,7 +36,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
   const [search, setSearch] = useState("");
   const [names, setNames] = useState<Partial<Record<NameField, string>>>({});
   const [positions, setPositions] = useState<(string | null)[]>([]);
-  const [sort, setSort] = useState<{ field: SortField; descending: boolean }>({ field: "last_name", descending: false });
+  const [sort, setSort] = useState<TableSort<SortField>>({ column: "last_name", descending: false });
   const terms = searchTerms(search);
   const positionChoices = new Map<string, { label: string; color?: string }>();
   for (const { name, color } of overview.roles) positionChoices.set(searchText(name), { label: name, color });
@@ -57,8 +58,8 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
     return terms.every((term) => fullName.includes(term)) &&
       nameFields.every(([field]) => searchText(player[field]).startsWith(searchText(names[field])));
   }).sort((left, right) => {
-    const a = left[sort.field];
-    const b = right[sort.field];
+    const a = left[sort.column];
+    const b = right[sort.column];
     if (Boolean(a) !== Boolean(b)) return a ? -1 : 1;
     const order = alphabetic.compare(a ?? "", b ?? "");
     return (sort.descending ? -order : order) || alphabetic.compare(left.name, right.name) || left.id - right.id;
@@ -101,28 +102,28 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
     <div className="grid-scroll directory-table" role="region" aria-label="Player directory" tabIndex={0}>
       <table aria-label="Player directory">
         <thead><tr>
-          {profileFields.map(([field, label]) => <th key={field} scope="col"
-            aria-sort={sort.field === field ? sort.descending ? "descending" : "ascending" : undefined}>
-            <button type="button" onClick={() => setSort({ field, descending: sort.field === field && !sort.descending })}>
-              {label}{sort.field === field && <span aria-hidden="true"> {sort.descending ? "↓" : "↑"}</span>}
-            </button>
-          </th>)}
+          {profileFields.map(([field, label]) => <SortHeading key={field} label={label} disabled={busy}
+            direction={sort.column === field ? sort.descending ? "descending" : "ascending" : undefined}
+            onSort={() => setSort(nextTableSort(sort, field))} />)}
+          <RecordActionsHeading />
         </tr></thead>
         <tbody>
           {visiblePlayers.map((player) => {
             const position = player.preferred_position;
             const color = positionChoices.get(searchText(position))?.color;
-            return <tr key={player.id}>
-              <th scope="row"><button className="text-button" disabled={busy} aria-label={`Open ${player.name}${player.archived ? " (archived)" : ""}`}
-                onClick={() => onOpen(player.id)}>{player.first_name}</button>
+            const label = `${player.name} · Player ${player.id}`;
+            return <RecordRow key={player.id} busy={busy} onOpen={() => onOpen(player.id)}>
+              <th scope="row"><RecordLink label={label} busy={busy} onOpen={() => onOpen(player.id)}>{player.first_name}</RecordLink>
                 {player.archived && <small> · Archived</small>}
               </th>
               <td>{player.middle_name ?? "–"}</td>
               <td>{player.last_name ?? "–"}</td>
               <td>{position ? <PositionBadge position={position} color={color} /> : "–"}</td>
-            </tr>;
+              <td className="roster-row-tools"><RecordActions label={label} busy={busy}
+                actions={[{ label: "Edit player profile", run: () => onEdit(player.id) }]} /></td>
+            </RecordRow>;
           })}
-          {!visiblePlayers.length && <tr><td colSpan={profileFields.length}>
+          {!visiblePlayers.length && <tr><td colSpan={profileFields.length + 1}>
             {filtering ? "No players match these filters." : "No players to display."}
           </td></tr>}
         </tbody>
@@ -135,29 +136,64 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
   </section>;
 }
 
-export function PlayerManagement({ player, overview, target, busy, onChange, onRemove, notify }: PlayerContext & {
+type ProfileActionProps = {
   player: Player;
+  busy: boolean;
+  onChange: PlayerContext["onChange"];
   onRemove: (removal: RecordRemoval) => Promise<string | null>;
   notify: Notify;
+};
+
+export function PlayerProfileActions({ player, busy, onChange, onRemove, notify }: ProfileActionProps) {
+  return <>
+    <button type="button" disabled={busy} onClick={async () => {
+      const archived = !player.archived;
+      if (await onChange({ kind: "archive_player", player_id: player.id, archived })) {
+        notify(`${player.name} ${archived ? "archived" : "restored"}.`);
+      }
+    }}>{player.archived ? "Restore player" : "Archive player"}</button>
+    <ConfirmRemoval label="Delete player…" title={`Delete ${player.name} permanently?`}
+      details={`This removes player ${player.id}’s profile, memberships, and recorded counts and notes from every season and match. Past team totals can change. Other players’ records stay intact. Undo cannot restore this player.`}
+      confirmLabel="Delete player permanently" busy={busy}
+      onConfirm={() => onRemove({ kind: "player", player_id: player.id, expected_name: player.name })} />
+  </>;
+}
+
+export function PlayerSeasonDetails({ player, overview, initialSeasonId, busy, onChange, onRemove, onEditSeason }: PlayerContext & {
+  player: Player;
+  initialSeasonId?: number;
+  onRemove: ProfileActionProps["onRemove"];
+  onEditSeason: (seasonId: number) => void;
 }) {
-  const [copyOpen, setCopyOpen] = useState(false);
   const memberships = overview.memberships.filter(({ player_id }) => player_id === player.id);
+  const defaultSeason = overview.seasons.find(({ id }) => memberships.some(({ season_id }) => season_id === id));
+  const [seasonId, setSeasonId] = useState(initialSeasonId ?? defaultSeason?.id);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const target = overview.seasons.find(({ id }) => seasonId === id);
   const membership = memberships.find(({ season_id }) => season_id === target?.id);
   const sources = target && !player.archived ? eligibleSources(target, overview.seasons, memberships) : [];
 
-  return <>
+  return <section className="panel player-season-details" aria-label="Player season details">
     <div className="toolbar">
-      <button disabled={busy} onClick={async () => {
-        const archived = !player.archived;
-        if (await onChange({ kind: "archive_player", player_id: player.id, archived })) {
-          notify(`${player.name} ${archived ? "archived" : "restored"}.`);
-        }
-      }}>{player.archived ? "Restore player" : "Archive player"}</button>
-      <ConfirmRemoval label="Delete player…" title={`Delete ${player.name} permanently?`}
-        details={`This removes player ${player.id}’s profile, memberships, and recorded counts and notes from every season and match. Past team totals can change. Other players’ records stay intact. Undo cannot restore this player.`}
-        confirmLabel="Delete player permanently" busy={busy}
-        onConfirm={() => onRemove({ kind: "player", player_id: player.id, expected_name: player.name })} />
-      {target && <>
+      <h3>Season details</h3>
+      {overview.seasons.length > 0 && <label className="inline">Season
+        <select value={target?.id ?? ""} disabled={busy} onChange={(event) => {
+          setCopyOpen(false);
+          setSeasonId(Number(event.target.value) || undefined);
+        }}>
+          <option value="">Choose a season</option>
+          {overview.seasons.map(({ id, name, start_date }) => <option key={id} value={id}>{name} · {start_date}</option>)}
+        </select>
+      </label>}
+    </div>
+    {target ? <>
+      {membership ? <dl className="detail-grid">{rosterFields.map(([id, label]) =>
+        <div key={id}><dt>{id === "position" ? "Season position" : label}</dt><dd>
+          {id === "jersey" && membership.details.jersey ? <Jersey number={membership.details.jersey} /> : membership.details[id] ?? "—"}
+        </dd></div>,
+      )}</dl> : <p>Not on this season roster.</p>}
+      <div className="toolbar">
+        {membership && <button type="button" disabled={busy} onClick={() => onEditSeason(target.id)}>Edit season details</button>}
         {membership ? <RemoveSeasonMembership key={`${target.id}:${player.id}`} playerId={player.id}
           playerLabel={player.name} season={target} busy={busy} onRemove={onRemove} />
         : <button disabled={busy || player.archived} onClick={() => void onChange({
@@ -167,9 +203,9 @@ export function PlayerManagement({ player, overview, target, busy, onChange, onR
         {copyOpen && sources.length > 0 && <CopyDetails key={`${player.id}:${target.id}`}
           player={player} target={target} current={membership?.details ?? null}
           sources={sources} busy={busy} onChange={onChange} onClose={() => setCopyOpen(false)} />}
-      </>}
-    </div>
-  </>;
+      </div>
+    </> : overview.seasons.length === 0 ? <p>No seasons yet.</p> : null}
+  </section>;
 }
 
 function CopyDetails({ player, target, current, sources, busy, onChange, onClose }: {

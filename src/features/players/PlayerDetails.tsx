@@ -1,11 +1,10 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type { DirectoryChange } from "../../desktop/contracts";
 import type { Player, PlayerProfile, Role, RosterDetails, Season, SeasonMembership, TeamRole, YearOption } from "../../model/roster";
 import { RoleSelect } from "../../ui/RoleSelect";
-import { Jersey, JerseyInput } from "../../ui/Jersey";
+import { JerseyInput } from "../../ui/Jersey";
+import { ActionDialog } from "../../ui/ActionDialog";
 import { rosterFields } from "./rosterCopy";
-
-type Details = { player: Player; season?: Season; membership?: SeasonMembership };
 
 export const nameFields = [
   ["first_name", "First name"],
@@ -42,18 +41,19 @@ export function readPlayerProfile(fields: FormData): PlayerProfile {
   };
 }
 
-export function PlayerSummary({ player, players, season, membership, busy, onEdit, onCompare, onViewPlayer }: Details & {
+export function PlayerSummary({ player, players, busy, actions, onEdit, onViewPlayer }: {
+  player: Player;
   players: Player[];
   busy: boolean;
+  actions: ReactNode;
   onEdit: () => void;
-  onCompare: () => void;
   onViewPlayer: (id: number) => void;
 }) {
   return <section className="panel player-profile" aria-label="Player summary">
     <header className="toolbar">
       <h2>{player.name} <small>· Player {player.id}{player.archived && " · Archived"}</small></h2>
       <button disabled={busy} onClick={onEdit}>Edit details</button>
-      <button disabled={busy} onClick={onCompare}>Compare</button>
+      {actions}
     </header>
     <label className="inline">View player
       <select value={player.id} disabled={busy} onChange={(event) => onViewPlayer(Number(event.target.value))}>
@@ -69,18 +69,16 @@ export function PlayerSummary({ player, players, season, membership, busy, onEdi
       )}</dl>
       {player.notes && <><h4>General notes</h4><p className="record-note">{player.notes}</p></>}
     </section>
-    {season && <section>
-      <h3>{season.name}</h3>
-      {membership ? <dl className="detail-grid">{rosterFields.map(([id, label]) =>
-        <div key={id}><dt>{label}</dt><dd>
-          {id === "jersey" && membership.details.jersey ? <Jersey number={membership.details.jersey} /> : membership.details[id] ?? "—"}
-        </dd></div>,
-      )}</dl> : <p>Not on this season roster</p>}
-    </section>}
   </section>;
 }
 
-export function PlayerEditor({ player, season, membership, roles, teamRoles, yearOptions, busy, onSave, onCancel, onManageRoles, onManageTeamRoles, onManageYears }: Details & {
+type EditScope = "profile" | number;
+
+export function PlayerEditor({ player, seasons, memberships, initialSeasonId, roles, teamRoles, yearOptions, busy, onSave, onCancel, onManageRoles, onManageTeamRoles, onManageYears }: {
+  player: Player;
+  seasons: Season[];
+  memberships: SeasonMembership[];
+  initialSeasonId?: number;
   roles: Role[];
   teamRoles: TeamRole[];
   yearOptions: YearOption[];
@@ -91,28 +89,45 @@ export function PlayerEditor({ player, season, membership, roles, teamRoles, yea
   onManageTeamRoles: () => void;
   onManageYears: () => void;
 }) {
+  const choices = seasons.filter(({ id }) => memberships.some(({ season_id }) => season_id === id));
+  const [requestedScope, setScope] = useState<EditScope>(initialSeasonId ?? "profile");
+  const [pendingScope, setPendingScope] = useState<EditScope>();
+  const [dirty, setDirty] = useState(false);
+  const season = choices.find(({ id }) => id === requestedScope);
+  const membership = memberships.find(({ season_id }) => season_id === season?.id);
+  const scope = season?.id ?? "profile";
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
-    const change: Extract<DirectoryChange, { kind: "player" }> = {
+    const change: DirectoryChange = membership ? {
+      kind: "membership", player_id: player.id, season_id: membership.season_id,
+      details: Object.fromEntries(rosterFields.map(([id]) => [id, String(fields.get(id) ?? "").trim() || null])) as RosterDetails,
+    } : {
       kind: "player", player_id: player.id,
-      profile: readPlayerProfile(fields), notes: String(fields.get("notes")),
+      profile: readPlayerProfile(fields), notes: String(fields.get("notes") ?? ""),
     };
-    if (membership) {
-      const details = Object.fromEntries(rosterFields.map(([id]) => [id, String(fields.get(id)).trim() || null])) as RosterDetails;
-      change.membership = { season_id: membership.season_id, details };
-    }
     if (await onSave(change)) onCancel();
   }
 
   return <section className="editor">
     <h1>Edit details · {player.name}</h1>
-    <form onSubmit={(event) => void submit(event)}>
-      <fieldset disabled={busy}>
+    <label className="inline">Editing
+      <select value={scope} disabled={busy} onChange={(event) => {
+        const next = event.target.value === "profile" ? "profile" : Number(event.target.value);
+        if (dirty) setPendingScope(next);
+        else setScope(next);
+      }}>
+        <option value="profile">Player profile</option>
+        {choices.map(({ id, name, start_date }) => <option key={id} value={id}>{name} · {start_date}</option>)}
+      </select>
+    </label>
+    <form key={scope} onChange={() => setDirty(true)} onSubmit={(event) => void submit(event)}>
+      {!membership && <fieldset disabled={busy}>
         <legend>Player profile</legend>
         <PlayerProfileFields profile={player} roles={roles} onManageRoles={onManageRoles} />
         <label>General notes <textarea name="notes" rows={3} defaultValue={player.notes} /></label>
-      </fieldset>
+      </fieldset>}
       {membership && season && <fieldset disabled={busy}>
         <legend>Season details · {season.name}</legend>
         {rosterFields.map(([id, label]) => <label key={id}>{label}
@@ -130,5 +145,14 @@ export function PlayerEditor({ player, season, membership, roles, teamRoles, yea
         <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>
       </div>
     </form>
+    {pendingScope !== undefined && <ActionDialog title="Discard unsaved changes?" submitLabel="Discard changes"
+      onClose={() => setPendingScope(undefined)}
+      onSave={async () => {
+        setScope(pendingScope);
+        setDirty(false);
+        return null;
+      }}>
+      <p>Discard changes here before switching what you’re editing?</p>
+    </ActionDialog>}
   </section>;
 }

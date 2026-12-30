@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { DirectoryChange, RecordRemoval } from "../../desktop/contracts";
 import type { RosterField, Season, YearOption } from "../../model/roster";
 import { Jersey } from "../../ui/Jersey";
-import { ActionPopover } from "../../ui/ActionPopover";
+import { Ellipsis, nextTableSort, RecordActionsHeading, RecordLink, RecordRow, SortHeading, type TableSort } from "../../ui/RecordTable";
 import { PositionBadge } from "../../ui/PositionBadge";
-import { RemoveSeasonMembership } from "../players/RemoveSeasonMembership";
+import { MembershipRowActions } from "../players/RemoveSeasonMembership";
 import { searchText } from "../players/playerSearch";
 import { rosterFields } from "../players/rosterCopy";
 import type { RosterPlayer } from "./seasonRosterFilters";
@@ -29,10 +29,6 @@ type Drag = {
 const columns: readonly [Column, string][] = [["player", "Player"], ...rosterFields];
 const labels = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-export function openRosterRow(event: MouseEvent<HTMLTableRowElement>, busy: boolean, open: () => void) {
-  if (!busy && event.target instanceof Element && !event.target.closest("button, dialog, [popover]")) open();
-}
-
 function move(ids: number[], from: number, to: number) {
   const next = [...ids];
   next.splice(to, 0, ...next.splice(from, 1));
@@ -51,7 +47,7 @@ export function RosterDetailsTable({ season, roster, seasonOrder, yearOptions, p
   onRemove: (removal: RecordRemoval) => Promise<string | null>;
   onReorder: (change: Extract<DirectoryChange, { kind: "reorder_roster" }>) => Promise<string | null>;
 }) {
-  const [sort, setSort] = useState<{ column: Column; descending: boolean }>();
+  const [sort, setSort] = useState<TableSort<Column>>();
   const [preview, setPreview] = useState<number[]>();
   const [lifted, setLifted] = useState<Drag>();
   const [saving, setSaving] = useState(false);
@@ -263,17 +259,16 @@ export function RosterDetailsTable({ season, roster, seasonOrder, yearOptions, p
         onLostPointerCapture={(event) => endDrag(event.pointerId, false)}>
         <table ref={table} aria-label="Season roster">
           <thead><tr>{columns.map(([column, label]) =>
-            <th key={column} scope="col" aria-sort={sort?.column === column ? sort.descending ? "descending" : "ascending" : undefined}>
-              <button type="button" disabled={locked || Boolean(lifted)} onClick={() => {
+            <SortHeading key={column} label={label} disabled={locked || Boolean(lifted)}
+              direction={sort?.column === column ? sort.descending ? "descending" : "ascending" : undefined}
+              onSort={() => {
                 capturePositions();
-                setSort({ column, descending: sort?.column === column && !sort.descending });
-              }}>{label}{sort?.column === column && <span aria-hidden="true"> {sort.descending ? "↓" : "↑"}</span>}</button>
-            </th>)}
-            <th className="roster-row-tools" scope="col"><span className="sr-only">Actions</span></th>
+                setSort(nextTableSort(sort, column));
+              }} />)}
+            <RecordActionsHeading />
           </tr></thead>
-          <tbody>{rows.map((row) => <tr key={row.player.id} className="roster-clickable-row"
-            data-gap={lifted?.playerId === row.player.id || undefined}
-            onClick={(event) => openRosterRow(event, locked || Boolean(lifted), () => onOpen(row.player.id))}>
+          <tbody>{rows.map((row) => <RecordRow key={row.player.id} busy={locked || Boolean(lifted)}
+            placeholder={lifted?.playerId === row.player.id} onOpen={() => onOpen(row.player.id)}>
             <th scope="row">
               <div className="roster-row-name">
                 <button type="button" className="roster-drag-handle" aria-label={`Move ${row.label}`}
@@ -293,19 +288,14 @@ export function RosterDetailsTable({ season, roster, seasonOrder, yearOptions, p
                   }}>
                   <GripIcon />
                 </button>
-                <button className="text-button" disabled={locked || Boolean(lifted)} onClick={() => onOpen(row.player.id)}>{row.label}</button>
+                <RecordLink label={row.label} busy={locked || Boolean(lifted)} onOpen={() => onOpen(row.player.id)} />
                 {row.player.archived && <small>Archived</small>}
               </div>
             </th>
             <RosterFields row={row} positionColors={positionColors} />
-            <td className="roster-row-tools"><RemoveSeasonMembership playerId={row.player.id} playerLabel={row.label}
-              season={season} busy={locked || Boolean(lifted)} onRemove={onRemove}
-              renderTrigger={(open) => <ActionPopover label={`Actions for ${row.label}`} busy={locked || Boolean(lifted)}
-                icon={<Ellipsis />} actions={[
-                  { label: "Edit season details", run: () => onEdit(row.player.id) },
-                  { label: "Remove from season roster…", run: open, destructive: true },
-                ]} />} /></td>
-          </tr>)}</tbody>
+            <td className="roster-row-tools"><MembershipRowActions playerId={row.player.id} playerLabel={row.label}
+              season={season} busy={locked || Boolean(lifted)} onRemove={onRemove} onEdit={() => onEdit(row.player.id)} /></td>
+          </RecordRow>)}</tbody>
         </table>
       </div>}
     {lifted && liftedRow && createPortal(
@@ -336,11 +326,5 @@ function GripIcon() {
     <circle cx="5" cy="4" r="1.3" /><circle cx="11" cy="4" r="1.3" />
     <circle cx="5" cy="10" r="1.3" /><circle cx="11" cy="10" r="1.3" />
     <circle cx="5" cy="16" r="1.3" /><circle cx="11" cy="16" r="1.3" />
-  </svg>;
-}
-
-function Ellipsis() {
-  return <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="currentColor">
-    <circle cx="4" cy="10" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="16" cy="10" r="1.5" />
   </svg>;
 }

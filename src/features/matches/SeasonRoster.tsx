@@ -3,6 +3,7 @@ import type { DirectoryChange, RecordRemoval } from "../../desktop/contracts";
 import type { Player, Role, Season, SeasonMembership, YearOption } from "../../model/roster";
 import { Jersey } from "../../ui/Jersey";
 import { PositionBadge } from "../../ui/PositionBadge";
+import { nextTableSort, RecordActionsHeading, RecordLink, RecordRow, SortHeading } from "../../ui/RecordTable";
 import { PlayerFilterChoices } from "../players/PlayerFilterChoices";
 import { searchText } from "../players/playerSearch";
 import { ReportControls } from "../players/ReportControls";
@@ -10,7 +11,8 @@ import {
   formatReportValue, participationSummary, reportCategories, reportValue, type ReportMetric, type summarizePlayerReport,
 } from "../players/playerReport";
 import { initialReportSelection, usePlayerReport, type ReportSelection } from "../players/reportSelection";
-import { RosterDetailsTable, openRosterRow } from "./RosterDetailsTable";
+import { RosterDetailsTable } from "./RosterDetailsTable";
+import { MembershipRowActions } from "../players/RemoveSeasonMembership";
 import { emptyRosterFilters, filterSeasonRoster, rosterFilterFields, rosterFilterOptions, type RosterFilters, type RosterPlayer } from "./seasonRosterFilters";
 
 const noRosterMatches = "No players match the roster filters.";
@@ -73,8 +75,9 @@ export function SeasonRoster({ season, seasons, memberships, players, roles, yea
         <p className="error" role="alert">{error}</p><button onClick={reload}>Retry</button>
       </> : emptySelection ? <p>Select at least one season.</p> : report ? <>
         {report.setCount === 0 && <p>No recorded sets match these filters.</p>}
-        <RosterStatistics roster={visibleRoster} positionColors={positionColors} report={report} metrics={metrics} mode={selection.countMode} busy={busy}
-          onOpen={(id) => onOpen(id, selection)} />
+        <RosterStatistics roster={visibleRoster} season={season} positionColors={positionColors} report={report}
+          metrics={metrics} mode={selection.countMode} busy={busy}
+          onOpen={(id) => onOpen(id, selection)} onEdit={onEdit} onRemove={onRemove} />
       </> : <p role="status">Loading roster statistics…</p>}
     </> : <RosterDetailsTable key={season.id} season={season} roster={visibleRoster}
       seasonOrder={memberships.map(({ player_id }) => player_id)} yearOptions={yearOptions}
@@ -84,29 +87,32 @@ export function SeasonRoster({ season, seasons, memberships, players, roles, yea
 
 function PlayerLink({ row, busy, onOpen }: { row: RosterPlayer; busy: boolean; onOpen: (id: number) => void }) {
   return <>
-    <button className="text-button" disabled={busy} onClick={() => onOpen(row.player.id)}>{row.label}</button>
+    <RecordLink label={row.label} busy={busy} onOpen={() => onOpen(row.player.id)} />
     {row.player.archived && <small> · Archived</small>}
   </>;
 }
 
-function RosterStatistics({ roster, positionColors, report, metrics, mode, busy, onOpen }: {
+function RosterStatistics({ roster, season, positionColors, report, metrics, mode, busy, onOpen, onEdit, onRemove }: {
   roster: RosterPlayer[];
+  season: Season;
   positionColors: ReadonlyMap<string, string>;
   report: ReturnType<typeof summarizePlayerReport>;
   metrics: ReportMetric[];
   mode: ReportSelection["countMode"];
   busy: boolean;
   onOpen: (id: number) => void;
+  onEdit: (id: number) => void;
+  onRemove: (removal: RecordRemoval) => Promise<string | null>;
 }) {
-  const [sort, setSort] = useState({ id: "player", descending: false });
+  const [sort, setSort] = useState({ column: "player", descending: false });
   const columns = [
     { id: "matches_played", label: "Matches played" },
     { id: "sets_played", label: "Sets played" },
     ...metrics,
   ];
-  const index = columns.findIndex(({ id }) => id === sort.id);
-  const sortId = index === -1 ? "player" : sort.id;
-  const descending = sortId === sort.id && sort.descending;
+  const index = columns.findIndex(({ id }) => id === sort.column);
+  const sortId = index === -1 ? "player" : sort.column;
+  const descending = sortId === sort.column && sort.descending;
   const rows = roster.map((row) => {
     const totals = report.totals.get(row.player.id);
     const participation = participationSummary(report, row.player.id);
@@ -126,19 +132,15 @@ function RosterStatistics({ roster, positionColors, report, metrics, mode, busy,
   });
 
   function sortHeader(id: string, label: string) {
-    return <th key={id} scope="col" className={id === "player" ? undefined : "numeric-cell"}
-      aria-sort={id === sortId ? descending ? "descending" : "ascending" : undefined}>
-      <button onClick={() => setSort({ id, descending: id === sortId ? !descending : id !== "player" })}>
-        {label}{id === sortId && <span aria-hidden="true"> {descending ? "↓" : "↑"}</span>}
-      </button>
-    </th>;
+    return <SortHeading key={id} label={label} numeric={id !== "player"} disabled={busy}
+      direction={id === sortId ? descending ? "descending" : "ascending" : undefined}
+      onSort={() => setSort(nextTableSort({ column: sortId, descending }, id, id !== "player"))} />;
   }
 
   return <div className="grid-scroll roster-table roster-statistics" tabIndex={0} role="region" aria-label="Roster statistics">
     <table aria-label="Roster statistics">
-      <thead><tr>{sortHeader("player", "Player")}{columns.map(({ id, label }) => sortHeader(id, label))}</tr></thead>
-      <tbody>{rows.map((row) => <tr key={row.player.id} className="roster-clickable-row"
-        onClick={(event) => openRosterRow(event, busy, () => onOpen(row.player.id))}>
+      <thead><tr>{sortHeader("player", "Player")}{columns.map(({ id, label }) => sortHeader(id, label))}<RecordActionsHeading /></tr></thead>
+      <tbody>{rows.map((row) => <RecordRow key={row.player.id} busy={busy} onOpen={() => onOpen(row.player.id)}>
         <th scope="row">
           <span className="player-jersey-label">
             {row.details.jersey && <Jersey number={row.details.jersey} />}
@@ -151,8 +153,10 @@ function RosterStatistics({ roster, positionColors, report, metrics, mode, busy,
         <td className="numeric-cell">{row.participation.matchesPlayed} of {row.participation.matchesTotal}</td>
         <td className="numeric-cell">{row.participation.setsPlayed} of {row.participation.setsTotal}</td>
         {metrics.map((metric, index) => <td key={metric.id} className="numeric-cell">{formatReportValue(metric, row.values[index + 2])}</td>)}
-      </tr>)}
-        {!rows.length && <tr><td colSpan={columns.length + 1}>{noRosterMatches}</td></tr>}
+        <td className="roster-row-tools"><MembershipRowActions playerId={row.player.id} playerLabel={row.label}
+          season={season} busy={busy} onRemove={onRemove} onEdit={() => onEdit(row.player.id)} /></td>
+      </RecordRow>)}
+        {!rows.length && <tr><td colSpan={columns.length + 2}>{noRosterMatches}</td></tr>}
       </tbody>
     </table>
   </div>;
