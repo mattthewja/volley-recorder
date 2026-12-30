@@ -7,22 +7,27 @@ app. Start with the [requirements](REQUIREMENTS.md) and
 
 ## First operator trial
 
-On Windows x64, open the [GitHub prerelease](https://github.com/mattthewja/volley-recorder/releases/tag/v0.1.0-preview.1),
-download `Volley-Recorder-Setup-x64.exe`, and run it. GitHub access to this
-repository is required. The installer is unsigned and may trigger SmartScreen.
-The app needs the WebView2 Runtime but does not need development tools.
-On a fresh install, the regular recorder starts with an empty trial database
-under `%APPDATA%\app.volleyrecorder.trial`. Upgrading the Windows preview
-keeps that database. macOS testing is still pending.
+Download [Preview 2 for Windows x64](https://github.com/mattthewja/volley-recorder/releases/tag/v0.1.0-preview.2)
+and choose an installer:
+
+- **Volley-Recorder-Setup-x64.exe** installs the regular recorder. On a fresh
+  install, it starts with an empty database under `%APPDATA%\app.volleyrecorder.trial`.
+  Upgrading from Preview 1 keeps that database.
+- **Volley-Recorder-Sandbox-Setup-x64.exe** installs **Volley Recorder Sandbox**
+  separately and starts with sample Spring 2027 matches and a blank practice
+  scrimmage. It stores its data under `%APPDATA%\app.volleyrecorder.sandbox`.
+
+The installers are unsigned and may trigger SmartScreen. The app needs
+WebView2 but does not need development tools. macOS testing is still pending.
 
 Use the [Spring 2027 Demo](#spring-2027-demo) to try recording and reviewing
 without setting up a season or touching your own recordings.
 
 Use a clean database for a real set. Record a few actions, correct one,
 then close and reopen the app to check that the set and saved totals are
-still there. Optional final scores and results are available; live scoring,
-rotation tallies, lineup, Excel export, and in-app
-backup/restore are outside this trial. Use the
+still there. The visual court and bench and optional final scores are available.
+Live scoring, manual rotation tallies, Excel export, and in-app backup/restore
+are outside this trial. Use the
 [operator checklist](END_USER_VALIDATION.md) to record feedback.
 
 ## Develop
