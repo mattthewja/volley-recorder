@@ -23,6 +23,8 @@
   --hero-ink: #f5fcf8;
   --hero-muted: #bdd9ce;
   --focus: light-dark(#126d68, #a0f2d6);
+  --chart-track: light-dark(#cbd9d4, #36514d);
+  --chart-track-edge: light-dark(#718780, #819b94);
   --chart-favorable: light-dark(#117a47, #65d696);
   --chart-unfavorable: light-dark(#ae3340, #f48389);
   --chart-midpoint: light-dark(#bf9a48, #d5ad62);
@@ -552,7 +554,14 @@ dialog label.inline { white-space: normal; }
 .chart-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.26rem; font-variant-numeric: tabular-nums; }
 .chart-value > span:first-child { display: inline-flex; gap: 0.28rem; align-items: center; }
 .player-swatch { display: inline-block; inline-size: 0.68rem; block-size: 0.68rem; border-radius: 50%; }
-.chart-track { position: relative; margin: 0.25rem 0.25rem 0.25rem 0; height: 0.63rem; background: var(--subtle); border-radius: 0.3rem; }
+.chart-track {
+  position: relative;
+  margin: 0.25rem 0.25rem 0.25rem 0;
+  height: 0.63rem;
+  background: var(--chart-track);
+  outline: 1px solid var(--chart-track-edge);
+  border-radius: 0.3rem;
+}
 .chart-bar, .chart-band, .chart-reference, .chart-value-marker { position: absolute; inset-block: 0; }
 .chart-bar { left: 0; border-radius: 0.3rem; transition: width 220ms ease-out, background-color 220ms ease-out; }
 .chart-value-marker { width: 0.35rem; transform: translateX(-50%); border-radius: 0.25rem; transition: left 220ms ease-out, background-color 220ms ease-out; }
