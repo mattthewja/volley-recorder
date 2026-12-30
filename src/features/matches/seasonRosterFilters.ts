@@ -12,9 +12,11 @@ export const rosterFilterFields = [
 type FilterField = typeof rosterFilterFields[number]["field"];
 type FilterValue = string | null;
 
+export type RosterFieldSelection = Partial<Record<FilterField, FilterValue[]>>;
+
 export type RosterFilters = {
   search: string;
-  selected: Partial<Record<FilterField, FilterValue[]>>;
+  selected: RosterFieldSelection;
 };
 
 export const emptyRosterFilters: RosterFilters = { search: "", selected: {} };
@@ -25,15 +27,19 @@ export function filterSeasonRoster(roster: RosterPlayer[], filters: RosterFilter
     const name = searchText(player.name);
     const jersey = searchText(details.jersey);
     return terms.every((term) => name.includes(term) || (jersey !== "" && jersey === term.replace(/^#/, ""))) &&
-      rosterFilterFields.every(({ field }) => {
-        const selected = filters.selected[field];
-        return !selected?.length || selected.includes(searchText(details[field]) || null);
-      });
+      matchesRosterFields(details, filters.selected);
+  });
+}
+
+export function matchesRosterFields(details: RosterDetails, selection: RosterFieldSelection) {
+  return rosterFilterFields.every(({ field }) => {
+    const selected = selection[field];
+    return !selected?.length || selected.includes(searchText(details[field]) || null);
   });
 }
 
 export function rosterFilterOptions(
-  roster: RosterPlayer[],
+  roster: { details: RosterDetails }[],
   { field, unassigned }: typeof rosterFilterFields[number],
   selected: readonly FilterValue[],
 ) {

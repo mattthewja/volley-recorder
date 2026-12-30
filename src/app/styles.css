@@ -567,6 +567,12 @@ dialog label.inline { white-space: normal; }
 .record-note { white-space: pre-wrap; }
 
 .report-controls, .report-options { margin-block: 0.7rem; }
+.comparison-controls { margin-inline-start: auto; max-inline-size: 100%; }
+.player-picker-dialog { inline-size: min(48rem, calc(100% - 1.5rem)); }
+.picker-selection { align-items: center; }
+.picker-selection p { flex: 1 0 auto; color: var(--muted); font-size: 0.875rem; }
+.picker-table { max-block-size: 40dvh; }
+.picker-table thead { position: sticky; top: 0; z-index: 1; }
 .report-participation { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .report-participation > div { padding: 0.38rem 0.65rem; border: 1px solid var(--edge); border-radius: var(--control-radius); background: var(--surface); }
 .report-participation dt { font-size: 0.82rem; color: var(--muted); }

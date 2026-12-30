@@ -272,8 +272,10 @@ table to see their summary with the same filters.
    to show a dashed reference with a ±25% band. Bars run from the lowest to
    highest defined player value for that statistic.
    Choose a trend statistic and expand **Match values** for the exact values.
-3. Choose **Compare**. The player and scope carry over; select additional
-   players to compare the same statistics. Preferred-position badges use
+3. Choose **Compare**. The player and scope carry over. Open **Players to
+   compare** to search a season roster and select individuals, or use the
+   matching players as a group. **Apply** changes the displayed players;
+   changing the dialog's filters alone does not. Preferred-position badges use
    each player's profile. Choose **Mean**, **Median**, or **None** under
    **Comparison reference**. The benchmark uses all eligible players in
    the current report, including those not shown on the chart.

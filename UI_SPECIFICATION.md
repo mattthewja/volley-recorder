@@ -113,6 +113,15 @@ Use directional red-to-green performance feedback in the single-player
 report and distinct player colors when comparing players. Display attempt
 volume with rates, matches and sets played out of the report totals, and
 gaps in trends.
+
+Place **Players to compare** at the right of the report controls and wrap it
+to the next line as needed. The dialog lists players in a scrollable table,
+with season jersey, volleyball position, and team role when browsing a
+roster. Search and filters change which rows are visible; they do not
+discard selections. Show matching and selected counts and provide an
+explicit action to replace the draft with all matching players. Apply
+commits the draft; Cancel keeps the existing selection.
+
 The season roster switches between membership details and a sortable
 statistics table. Search names and exact season jersey numbers, and combine
 volleyball position, team role, and year filters. Display the season’s
