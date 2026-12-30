@@ -22,6 +22,14 @@ export type Overview = {
   team_roles: TeamRole[];
 };
 
+export type BackupSummary = {
+  file_name: string;
+  seasons: number;
+  players: number;
+  matches: number;
+  sets: number;
+};
+
 export type Setup =
   | { kind: "season"; name: string; start_date: string }
   | { kind: "player"; season_id?: number; profile: PlayerProfile }

@@ -157,8 +157,9 @@ Open **Settings** with the gear in the workspace navigation. Its **Graphics
 view animation, and feedback sounds. **Shortcuts** contains action
 keybindings. Switching sections preserves drafts; leaving Settings with
 unsaved changes asks before discarding them. Graphics & audio preferences
-preview as they change, and discarding restores the saved appearance and
-feedback behavior.
+preview as they change. Show **Unsaved changes** next to the save button,
+and show a toast after a successful save. **Restore defaults…** asks before
+replacing saved shortcuts and discarding shortcut drafts.
 
 **Players → Manage roles** opens separate **Volleyball positions** and
 **Team roles** catalogs. Settings links to the same editor. Player forms
@@ -167,14 +168,24 @@ directly without losing unfinished changes.
 Volleyball positions have an editable color and an optional short name.
 Show the full name with ellipsis when no short name is set and space runs
 out. Position names and nonblank short names must each be unique, ignoring
-case. A duplicate shows an informational dialog and leaves the draft intact.
+case. A duplicate position name, short name, or team-role name shows one
+error toast inside the editor and leaves the draft intact. Successful
+catalog changes show a toast after the editor closes.
 Team roles are optional season assignments with an editable name and no
 color. Start with **A team starter**, **A team sub**, **B team starter**, and
 **B team sub**. Renaming a team role updates season assignments; removing it
 from the choices keeps existing assignment labels.
-Future file operations use native dialogs. Restore will show what it
-replaces and ask for confirmation. Excel export is a report, not a restore
-mechanism.
+**Settings → Database backup** uses native dialogs to save or choose a
+backup. Before restore, show the validated file name and its season, player,
+match, and set counts. Confirm replacement of current volleyball data.
+Saved preferences and shortcuts are excluded from backups and retained on
+restore. Warn before discarding any unsaved Settings edits. Excel export
+is a report, not a restore mechanism.
+
+For action feedback, use the player-swap toast style. Keep useful state in
+place, including filter counts, unsaved changes, recording save status, and
+errors with a Retry action. Keep confirmations and field-specific validation
+in the form where the user can act on them.
 
 Workspace navigation combines icons and labels, with a moving highlight
 for the active workspace. Controls give brief hover and press feedback.

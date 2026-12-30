@@ -2,10 +2,14 @@ import { invoke } from "@tauri-apps/api/core";
 import type { EntryHistory, OpenSetRecording, Recording, ReportMatch, ReviewSnapshot, Shortcuts } from "../model/recording";
 import type { LineupEdit, SetLineup } from "../model/lineup";
 import type { Preferences } from "../model/preferences";
-import type { DirectoryChange, MatchResultChange, MatchRosterChange, Overview, RecordRemoval, RoleChange, SaveEditRequest, SetChange, Setup, TeamRoleChange } from "./contracts";
+import type { BackupSummary, DirectoryChange, MatchResultChange, MatchRosterChange, Overview, RecordRemoval, RoleChange, SaveEditRequest, SetChange, Setup, TeamRoleChange } from "./contracts";
 
 export const desktop = {
   overview: () => invoke<Overview>("overview"),
+  saveBackup: () => invoke<string | null>("save_backup"),
+  chooseBackup: () => invoke<BackupSummary | null>("choose_backup"),
+  restoreBackup: () => invoke<Overview>("restore_backup"),
+  cancelRestore: () => invoke<void>("cancel_restore"),
   setup: (input: Setup) => invoke<number>("setup_record", { input }),
   openRecording: (matchId: number, setId?: number) => invoke<OpenSetRecording | null>("open_recording", { matchId, setId }),
   reviewMatch: (matchId: number) => invoke<ReviewSnapshot>("review_match", { matchId }),

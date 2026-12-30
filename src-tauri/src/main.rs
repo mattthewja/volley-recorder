@@ -10,6 +10,8 @@ use tauri::Manager;
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(commands::PendingRestore::default())
         .setup(|app| {
             let open = || -> Result<Store, Box<dyn std::error::Error>> {
                 let directory = app.path().app_data_dir()?;
@@ -34,6 +36,10 @@ fn main() {
             commands::change_set,
             commands::change_match_result,
             commands::save_preferences,
+            commands::save_backup,
+            commands::choose_backup,
+            commands::restore_backup,
+            commands::cancel_restore,
             commands::change_role,
             commands::change_team_role,
             commands::change_directory,

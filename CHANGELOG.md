@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Settings can back up saved volleyball data and restore a validated backup
+  after confirmation. Saved preferences and shortcuts stay local.
+- Resetting shortcuts now asks for confirmation. Settings and role management
+  use toasts for action feedback, including duplicate role names.
+
 ## [0.1.0-preview.2] - 2026-12-30
 
 ### Fixed

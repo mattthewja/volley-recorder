@@ -102,6 +102,7 @@ label :is(input, select, textarea) { color: var(--text); font-weight: 480; }
 fieldset { min-width: 0; border: 1px solid var(--edge); border-radius: var(--radius); padding: 0.7rem; }
 legend { padding-inline: 0.35rem; color: var(--muted); font-size: 0.86rem; font-weight: 680; }
 .error { margin-block: 0.6rem; padding: 0.5rem 0.75rem; border-radius: var(--control-radius); color: var(--danger); background: var(--danger-bg); font-weight: 650; }
+.backup-filename { overflow-wrap: anywhere; }
 button.destructive { color: var(--danger); }
 .unavailable { color: var(--muted); font-size: 0.875rem; }
 
@@ -399,7 +400,7 @@ button.destructive { color: var(--danger); }
   box-shadow: 0 4px 12px #10282565;
   pointer-events: none;
 }
-.lineup-toast {
+.lineup-toast, .notification-toast {
   position: fixed;
   inset-inline-end: 1rem;
   inset-block-end: 1rem;
@@ -415,6 +416,12 @@ button.destructive { color: var(--danger); }
   font-size: 0.85rem;
   animation: dialog-arrive var(--control-motion) var(--selection-easing);
 }
+.notification-toast { max-inline-size: min(28rem, calc(100vw - 2rem)); overflow-wrap: anywhere; }
+.notification-toast [role]:empty { position: absolute; }
+.notification-toast[data-tone="info"] { border-color: var(--edge); }
+.notification-toast[data-tone="error"] { border-color: var(--danger); }
+.notification-toast button { flex: none; }
+dialog > .notification-toast { position: static; max-inline-size: 100%; margin-block: 0.5rem; }
 .player-picker, .entry-panel { margin: 0; }
 .player-picker .section-heading { margin-bottom: 0.55rem; }
 .player-list { display: grid; gap: 0.24rem; margin-bottom: 0.55rem; }

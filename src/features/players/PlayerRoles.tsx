@@ -4,6 +4,7 @@ import type { Role, TeamRole } from "../../model/roster";
 import { ActionDialog } from "../../ui/ActionDialog";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { TeamRoles } from "./TeamRoles";
+import { Toast, useToast } from "../../ui/Toast";
 
 export type RoleCatalog = "positions" | "team_roles";
 
@@ -21,20 +22,14 @@ export function PlayerRoles({ roles, teamRoles, busy, onChange, onTeamRoleChange
   initialCatalog = "positions" }: Props & { modal?: boolean; initialCatalog?: RoleCatalog }) {
   const [catalog, setCatalog] = useState(initialCatalog);
   const [editing, setEditing] = useState<"new" | Role>();
-  const [conflict, setConflict] = useState("");
+  const toast = useToast();
   const dialog = useRef<HTMLDialogElement>(null);
-  const notice = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
-  const noticeTitle = useId();
-  const noticeDescription = useId();
   useEffect(() => {
     if (modal) dialog.current?.showModal();
     else heading.current?.focus();
   }, [modal]);
-  useEffect(() => {
-    if (conflict && !notice.current?.open) notice.current?.showModal();
-  }, [conflict]);
 
   function back() {
     dialog.current?.close();
@@ -57,11 +52,15 @@ export function PlayerRoles({ roles, teamRoles, busy, onChange, onTeamRoleChange
             onClick={() => setEditing(role)}>Edit position…</button>
           <ConfirmRemoval label="Remove position…" title={`Remove ${role.name}?`}
             details="This removes the position from the list of choices. Existing assignments and recorded matches keep their labels."
-            confirmLabel="Remove position" busy={busy} onConfirm={() => onChange({ kind: "delete", id: role.id })} />
+            confirmLabel="Remove position" busy={busy} onConfirm={async () => {
+              const failure = await onChange({ kind: "delete", id: role.id });
+              if (!failure) toast.notify(`“${role.name}” was removed from Volleyball positions.`);
+              return failure;
+            }} />
         </div>
       </li>)}
     </ul>
-    {editing && <ActionDialog title={editing === "new" ? "New position" : `Edit ${editing.name}`}
+    {editing && <ActionDialog toastErrors title={editing === "new" ? "New position" : `Edit ${editing.name}`}
       submitLabel={editing === "new" ? "Add position" : "Save position"} onClose={() => setEditing(undefined)}
       onSave={async (fields) => {
         const name = String(fields.get("name") ?? "").trim();
@@ -71,10 +70,9 @@ export function PlayerRoles({ roles, teamRoles, busy, onChange, onTeamRoleChange
         const failure = await onChange(editing === "new"
           ? { kind: "add", name, short_name, color }
           : { kind: "rename", id: editing.id, name, short_name, color });
-        if (!failure?.startsWith("Duplicate role: ")) return failure;
-        const message = failure.slice("Duplicate role: ".length);
-        setConflict(message);
-        return message;
+        if (failure) return failure.replace(/^Duplicate role: /, "");
+        toast.notify(editing === "new" ? `“${name}” was added to Volleyball positions.` : `Position “${name}” saved.`);
+        return null;
       }}>
       <label>Position name <input name="name" defaultValue={editing === "new" ? "" : editing.name} required autoFocus /></label>
       <small>To use a position as a preferred position, keep its name to 40 characters or fewer.</small>
@@ -86,12 +84,6 @@ export function PlayerRoles({ roles, teamRoles, busy, onChange, onTeamRoleChange
         <input type="color" name="color" defaultValue={editing === "new" ? "#64748b" : editing.color} />
       </label>
     </ActionDialog>}
-    <dialog ref={notice} role="alertdialog" aria-labelledby={noticeTitle} aria-describedby={noticeDescription}
-      onClose={() => setConflict("")}>
-      <h2 id={noticeTitle}>Position name or short name already in use</h2>
-      <p id={noticeDescription}>{conflict}</p>
-      <div className="toolbar"><button type="button" autoFocus onClick={() => notice.current?.close()}>OK</button></div>
-    </dialog>
   </>;
 
   const content = <>
@@ -103,7 +95,8 @@ export function PlayerRoles({ roles, teamRoles, busy, onChange, onTeamRoleChange
       <button type="button" disabled={busy} aria-pressed={catalog === "team_roles"}
         onClick={() => setCatalog("team_roles")}>Team roles</button>
     </div>
-    {catalog === "positions" ? positions : <TeamRoles roles={teamRoles} busy={busy} onChange={onTeamRoleChange} />}
+    {catalog === "positions" ? positions : <TeamRoles roles={teamRoles} busy={busy} onChange={onTeamRoleChange} notify={toast.notify} />}
+    <Toast {...toast} />
   </>;
 
   if (modal) return <dialog ref={dialog} className="player-roles-dialog" aria-labelledby={titleId} onCancel={(event) => {
