@@ -393,6 +393,16 @@ using a copy of a Preview 1 database, and a real set with recording,
 correction, restart, and review ([#2](https://github.com/mattthewja/volley-recorder/issues/2)).
 Fix blockers before publishing `v0.1.0-preview.2` as a GitHub prerelease.
 
+**Preview 2 candidate verification:** both Windows x64 installers and
+their SHA-256 checksums were built. On the Windows 11 build host (26300),
+the sandbox installer seeded Spring 2027, saved a linked correction, and
+reopened the saved history without changing the regular trial database.
+A separate validation install verified an empty start, recording and
+restart, and migration of a Preview 1 database copy from v9 to v14 with
+scores, counts, and entry history intact. The existing Preview 1 install
+was left in place. Clean-machine installation and the real-set trial
+remain pending.
+
 ### First stable GitHub release
 
 After Preview 2, finish the fixed volleyball workflow. Prioritize full

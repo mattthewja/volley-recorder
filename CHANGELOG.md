@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directly or correct a saved action.
 
 ### Added
+- A separate Windows sandbox installer that starts with the Spring 2027
+  sample season and keeps practice edits out of the regular trial database.
 - Player Comparison shows an optional shared mean or median for the report
   scope and preferred-position badges beside player names. Separate dialogs
   let operators bulk-select comparison players and choose reference peers

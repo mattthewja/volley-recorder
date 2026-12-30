@@ -1,0 +1,8 @@
+{
+  "productName": "Volley Recorder Sandbox",
+  "mainBinaryName": "volley-recorder-sandbox",
+  "identifier": "app.volleyrecorder.sandbox",
+  "app": {
+    "windows": [{ "title": "Volley Recorder Sandbox — Spring 2027 Demo", "width": 1200, "height": 800 }]
+  }
+}

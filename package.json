@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "demo:build": "tauri build --debug --no-bundle --features demo-data --config src-tauri/tauri.demo.conf.json",
+    "preview:build": "tauri build --target x86_64-pc-windows-msvc --config src-tauri/tauri.preview.conf.json",
+    "preview:sandbox:build": "tauri build --target x86_64-pc-windows-msvc --features demo-data --config src-tauri/tauri.preview.conf.json --config src-tauri/tauri.sandbox.conf.json",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "tauri": "tauri"

@@ -16,7 +16,7 @@ fn main() {
                 std::fs::create_dir_all(&directory)?;
                 let database = directory.join("volley.sqlite3");
                 #[cfg(feature = "demo-data")]
-                if app.config().identifier == sqlite::demo::APP_IDENTIFIER {
+                if sqlite::demo::APP_IDENTIFIERS.contains(&app.config().identifier.as_str()) {
                     sqlite::demo::seed_if_missing(&database)?;
                 }
                 Store::open(&database)

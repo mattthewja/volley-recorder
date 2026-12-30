@@ -11,8 +11,9 @@ On Windows x64, open the [GitHub prerelease](https://github.com/mattthewja/volle
 download `Volley-Recorder-Setup-x64.exe`, and run it. GitHub access to this
 repository is required. The installer is unsigned and may trigger SmartScreen.
 The app needs the WebView2 Runtime but does not need development tools.
-The installer starts with an empty trial database under
-`%APPDATA%\app.volleyrecorder.trial`. macOS testing is still pending.
+On a fresh install, the regular recorder starts with an empty trial database
+under `%APPDATA%\app.volleyrecorder.trial`. Upgrading the Windows preview
+keeps that database. macOS testing is still pending.
 
 Use the [Spring 2027 Demo](#spring-2027-demo) to try recording and reviewing
 without setting up a season or touching your own recordings.
@@ -85,6 +86,29 @@ The demo uses its own `app.volleyrecorder.demo` app-data directory. To
 return it to its original state, close the demo and rename that directory;
 the next launch creates a fresh copy. This also leaves the prior practice
 data available in the renamed directory.
+
+### Build the Windows Preview 2 installers
+
+On Windows with the [desktop prerequisites](#develop), run:
+
+```sh
+npm ci
+npm run preview:build
+npm run preview:sandbox:build
+```
+
+The Windows x64 installers are written to
+`src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`.
+
+- **Volley Recorder** is the regular installer. It uses the Preview 1 trial
+  database location and never seeds sample records.
+- **Volley Recorder Sandbox** installs and launches separately. On first
+  launch, it seeds Spring 2027 in `%APPDATA%\app.volleyrecorder.sandbox`.
+  Its practice edits stay in that database. To reset the sandbox, close it
+  and rename only its app-data folder; the next launch seeds a fresh copy.
+
+The sandbox separates sample data from regular recordings. It is a separate
+installation of the app, not a Windows Sandbox virtual machine.
 
 ## Trial a set
 
