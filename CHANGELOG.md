@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directly or correct a saved action.
 
 ### Added
+- Season roster search by name or jersey number and filters for volleyball
+  position, team role, and year, shared across Roster details and Statistics.
 - A standalone Spring 2027 demo build with a 10-player roster, three
   replayed matches, and a blank practice match in a separate database.
 - A color-coded recent action log in Record with live saved entries and

@@ -6,7 +6,10 @@ import { defaultSourceId, eligibleSources, rosterFields } from "./rosterCopy";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
 import { Jersey } from "../../ui/Jersey";
+import { PositionBadge } from "../../ui/PositionBadge";
 import { nameFields, PlayerProfileFields, profileFields, readPlayerProfile } from "./PlayerDetails";
+import { PlayerFilterChoices } from "./PlayerFilterChoices";
+import { searchTerms, searchText } from "./playerSearch";
 
 type PlayerContext = {
   overview: Overview;
@@ -18,10 +21,6 @@ type PlayerContext = {
 type NameField = typeof nameFields[number][0];
 type SortField = typeof profileFields[number][0];
 const alphabetic = new Intl.Collator(undefined, { sensitivity: "base" });
-
-function searchText(value: string | null | undefined) {
-  return (value ?? "").trim().normalize().toLocaleLowerCase();
-}
 
 export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, onManageRoles }: Pick<PlayerContext, "overview" | "busy"> & {
   onOpen: (playerId: number) => void;
@@ -35,7 +34,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
   const [names, setNames] = useState<Partial<Record<NameField, string>>>({});
   const [positions, setPositions] = useState<(string | null)[]>([]);
   const [sort, setSort] = useState<{ field: SortField; descending: boolean }>({ field: "last_name", descending: false });
-  const terms = searchText(search).split(/\s+/).filter(Boolean);
+  const terms = searchTerms(search);
   const positionChoices = new Map<string, { label: string; color?: string }>();
   for (const { name, color } of overview.roles) positionChoices.set(searchText(name), { label: name, color });
   for (const { preferred_position } of overview.players) {
@@ -46,7 +45,8 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
   for (const position of positions) {
     if (position !== null && !positionChoices.has(position)) positionChoices.set(position, { label: position });
   }
-  const positionOptions = [...positionChoices].sort(([, a], [, b]) => alphabetic.compare(a.label, b.label));
+  const positionOptions = [...positionChoices].sort(([, a], [, b]) => alphabetic.compare(a.label, b.label))
+    .map(([value, { label }]) => ({ value, label }));
   const visiblePlayers = overview.players.filter((player) => {
     if (player.archived && !showArchived) return false;
     const position = searchText(player.preferred_position) || null;
@@ -63,14 +63,6 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
   });
   const filteringNames = Object.values(names).some((name) => searchText(name));
   const filtering = terms.length > 0 || filteringNames || positions.length > 0;
-  const positionCheckbox = (position: string | null, label: string) => <label className="inline" key={position ?? ""}>
-    <input type="checkbox" checked={positions.includes(position)} onChange={(event) => {
-      const checked = event.target.checked;
-      setPositions((current) => checked ? [...current, position] : current.filter((value) => value !== position));
-    }} />
-    {label}
-  </label>;
-
   return <section aria-labelledby="players-heading">
     <h2 id="players-heading">Players</h2>
     <div className="toolbar directory-actions">
@@ -81,33 +73,29 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
         Show archived players
       </label>
     </div>
-    <div className="toolbar directory-filters" role="group" aria-label="Player filters">
-      <label className="inline directory-search">Search player names
+    <div className="toolbar player-filters" role="group" aria-label="Player filters">
+      <label className="inline player-search">Search player names
         <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
       </label>
       <details>
         <summary>Name fields{filteringNames && " (filtered)"}</summary>
-        <div className="directory-filter-options">
+        <div className="player-filter-options">
           {nameFields.map(([field, label]) => <label key={field}>{label} starts with
             <input type="search" value={names[field] ?? ""} onChange={(event) =>
               setNames({ ...names, [field]: event.target.value })} />
           </label>)}
         </div>
       </details>
-      <details>
-        <summary>Preferred positions{positions.length > 0 && ` (${positions.length})`}</summary>
-        <div className="directory-filter-options">
-          {positionCheckbox(null, "No preferred position")}
-          {positionOptions.map(([position, { label }]) => positionCheckbox(position, label))}
-        </div>
-      </details>
+      <PlayerFilterChoices title="Preferred positions"
+        options={[{ value: null, label: "No preferred position" }, ...positionOptions]}
+        selected={positions} onChange={setPositions} />
       <button type="button" disabled={!filtering} onClick={() => {
         setSearch("");
         setNames({});
         setPositions([]);
       }}>Clear filters</button>
     </div>
-    <p className="directory-count" role="status">{visiblePlayers.length} {visiblePlayers.length === 1 ? "player" : "players"}</p>
+    <p className="player-filter-count" role="status">{visiblePlayers.length} {visiblePlayers.length === 1 ? "player" : "players"}</p>
     <div className="grid-scroll directory-table" role="region" aria-label="Player directory" tabIndex={0}>
       <table aria-label="Player directory">
         <thead><tr>
@@ -129,10 +117,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
               </th>
               <td>{player.middle_name ?? "–"}</td>
               <td>{player.last_name ?? "–"}</td>
-              <td>{position ? <span className="directory-position">
-                {color && <span className="role-color-swatch" style={{ backgroundColor: color }} aria-hidden="true" />}
-                <span>{position}</span>
-              </span> : "–"}</td>
+              <td>{position ? <PositionBadge position={position} color={color} /> : "–"}</td>
             </tr>;
           })}
           {!visiblePlayers.length && <tr><td colSpan={profileFields.length}>
