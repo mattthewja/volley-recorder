@@ -43,7 +43,7 @@ impl Default for Preferences {
 #[derive(Serialize)]
 pub struct Role {
     id: i64,
-    name: String,
+    pub(super) name: String,
     short_name: Option<String>,
     color: String,
 }
@@ -65,6 +65,20 @@ pub enum RoleChange {
     Delete {
         id: i64,
     },
+}
+
+#[derive(Serialize)]
+pub struct TeamRole {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum TeamRoleChange {
+    Add { name: String },
+    Rename { id: i64, name: String },
+    Delete { id: i64 },
 }
 
 pub fn read(conn: &Connection) -> Result<Preferences> {
@@ -89,6 +103,30 @@ pub fn roles(conn: &Connection) -> Result<Vec<Role>> {
             })
         })?
         .collect::<rusqlite::Result<_>>()?)
+}
+
+pub fn team_roles(conn: &Connection) -> Result<Vec<TeamRole>> {
+    Ok(conn
+        .prepare("SELECT id, name FROM team_roles ORDER BY name COLLATE NOCASE")?
+        .query_map([], |row| {
+            Ok(TeamRole {
+                id: row.get(0)?,
+                name: row.get(1)?,
+            })
+        })?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
+fn team_role_name<'a>(conn: &Connection, id: Option<i64>, name: &'a str) -> Result<&'a str> {
+    let name = role_name(name)?;
+    let normalized = name.to_lowercase();
+    if team_roles(conn)?
+        .iter()
+        .any(|role| Some(role.id) != id && role.name.to_lowercase() == normalized)
+    {
+        return Err(format!("The team role “{name}” is already in use.").into());
+    }
+    Ok(name)
 }
 
 fn role_name(name: &str) -> Result<&str> {
@@ -204,14 +242,46 @@ impl Store {
                         "UPDATE season_roster SET position = ? WHERE position = ? COLLATE NOCASE",
                         params![name, previous],
                     )?;
+                }
+            }
+            RoleChange::Delete { id } => {
+                tx.execute("DELETE FROM roles WHERE id = ?", [id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn change_team_role(&mut self, change: TeamRoleChange) -> Result<()> {
+        let tx = self
+            .0
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        match change {
+            TeamRoleChange::Add { name } => {
+                let name = team_role_name(&tx, None, &name)?;
+                tx.execute("INSERT INTO team_roles (name) VALUES (?)", [name])?;
+            }
+            TeamRoleChange::Rename { id, name } => {
+                let name = team_role_name(&tx, Some(id), &name)?;
+                let previous: String = tx
+                    .query_row("SELECT name FROM team_roles WHERE id = ?", [id], |row| {
+                        row.get(0)
+                    })
+                    .optional()?
+                    .ok_or("This team role is no longer available.")?;
+                if name != previous {
+                    tx.execute(
+                        "UPDATE team_roles SET name = ? WHERE id = ?",
+                        params![name, id],
+                    )?;
                     tx.execute(
                         "UPDATE season_roster SET team_role = ? WHERE team_role = ? COLLATE NOCASE",
                         params![name, previous],
                     )?;
                 }
             }
-            RoleChange::Delete { id } => {
-                tx.execute("DELETE FROM roles WHERE id = ?", [id])?;
+            TeamRoleChange::Delete { id } => {
+                tx.execute("DELETE FROM team_roles WHERE id = ?", [id])?;
             }
         }
         tx.commit()?;

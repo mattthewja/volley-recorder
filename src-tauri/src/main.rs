@@ -35,6 +35,7 @@ fn main() {
             commands::change_match_result,
             commands::save_preferences,
             commands::change_role,
+            commands::change_team_role,
             commands::change_directory,
             commands::change_match_roster,
             commands::change_lineup,

@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 import type { DirectoryChange } from "../../desktop/contracts";
-import type { Player, PlayerProfile, Role, RosterDetails, Season, SeasonMembership } from "../../model/roster";
+import type { Player, PlayerProfile, Role, RosterDetails, Season, SeasonMembership, TeamRole } from "../../model/roster";
 import { RoleSelect } from "../../ui/RoleSelect";
 import { Jersey, JerseyInput } from "../../ui/Jersey";
 import { rosterFields } from "./rosterCopy";
@@ -30,7 +30,7 @@ export function PlayerProfileFields({ profile, roles, onManageRoles }: {
       </> :
         <input name={field} defaultValue={profile?.[field] ?? ""} required={required} autoFocus={required} />}
     </label>;
-  })}<div><button type="button" onClick={onManageRoles}>Manage roles…</button></div></>;
+  })}<div><button type="button" onClick={onManageRoles}>Manage positions…</button></div></>;
 }
 
 export function readPlayerProfile(fields: FormData): PlayerProfile {
@@ -80,12 +80,14 @@ export function PlayerSummary({ player, players, season, membership, busy, onEdi
   </section>;
 }
 
-export function PlayerEditor({ player, season, membership, roles, busy, onSave, onCancel, onManageRoles }: Details & {
+export function PlayerEditor({ player, season, membership, roles, teamRoles, busy, onSave, onCancel, onManageRoles, onManageTeamRoles }: Details & {
   roles: Role[];
+  teamRoles: TeamRole[];
   busy: boolean;
   onSave: (change: DirectoryChange) => Promise<boolean>;
   onCancel: () => void;
   onManageRoles: () => void;
+  onManageTeamRoles: () => void;
 }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,11 +114,12 @@ export function PlayerEditor({ player, season, membership, roles, busy, onSave, 
       {membership && season && <fieldset disabled={busy}>
         <legend>Season details · {season.name}</legend>
         {rosterFields.map(([id, label]) => <label key={id}>{label}
-          {id === "position" || id === "team_role" ? <RoleSelect name={id} roles={roles} current={membership.details[id]} /> :
+          {id === "position" || id === "team_role" ? <RoleSelect name={id}
+            roles={id === "position" ? roles : teamRoles} current={membership.details[id]} /> :
             id === "jersey" ? <JerseyInput name={id} defaultValue={membership.details[id] ?? ""} /> :
               <input name={id} defaultValue={membership.details[id] ?? ""} />}
         </label>)}
-        <div><button type="button" onClick={onManageRoles}>Manage roles…</button></div>
+        <div><button type="button" onClick={onManageTeamRoles}>Manage team roles…</button></div>
       </fieldset>}
       <div className="toolbar">
         <button className="primary" disabled={busy}>Save changes</button>

@@ -18,7 +18,7 @@ mod results;
 use crate::recording::{Edit, Participation, PlayerStats};
 pub use history::HistoryEntry;
 pub use lineups::{LineupChange, SetLineup};
-pub use preferences::{Preferences, RoleChange};
+pub use preferences::{Preferences, RoleChange, TeamRoleChange};
 pub use recordings::{MatchReview, OpenSetRecording, ReportMatch, SaveResult};
 pub use results::MatchResultChange;
 
@@ -160,6 +160,7 @@ pub struct Overview {
     shortcuts: BTreeMap<String, String>,
     preferences: Preferences,
     roles: Vec<preferences::Role>,
+    team_roles: Vec<preferences::TeamRole>,
 }
 
 #[derive(Deserialize)]
@@ -305,7 +306,7 @@ impl Store {
         conn.pragma_update(None, "synchronous", "FULL")?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        const MIGRATIONS: [&str; 13] = [
+        const MIGRATIONS: [&str; 14] = [
             include_str!("../../migrations/001_recorder.sql"),
             include_str!("../../migrations/002_set_workspace.sql"),
             include_str!("../../migrations/003_player_directory.sql"),
@@ -319,6 +320,7 @@ impl Store {
             include_str!("../../migrations/011_role_abbreviations_and_rotation.sql"),
             include_str!("../../migrations/012_lineup_swap_undo_and_role_colors.sql"),
             include_str!("../../migrations/013_remove_reclassification.sql"),
+            include_str!("../../migrations/014_team_roles.sql"),
         ];
         let version = usize::try_from(version)?;
         if version > MIGRATIONS.len() {
@@ -429,6 +431,7 @@ impl Store {
             .collect::<rusqlite::Result<_>>()?;
         let preferences = preferences::read(&conn)?;
         let roles = preferences::roles(&conn)?;
+        let team_roles = preferences::team_roles(&conn)?;
         conn.commit()?;
         Ok(Overview {
             seasons,
@@ -440,6 +443,7 @@ impl Store {
             shortcuts,
             preferences,
             roles,
+            team_roles,
         })
     }
 
@@ -953,6 +957,137 @@ mod tests {
                 },
             )
             .unwrap();
+    }
+
+    #[test]
+    fn splits_legacy_team_roles_without_reassigning_players_to_a_squad() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("volley.sqlite3");
+        let mut store = Store::open(&path).unwrap();
+        let (set_id, _) = sample_set(&mut store);
+        let season_id = store.overview().unwrap().seasons[0].id;
+        let mut players = Vec::new();
+        for (name, team_role, position) in [
+            ("Alex", "Setter", "Setter"),
+            ("Ben", "Back-row specialist", "Back-row specialist"),
+            ("Casey", "Captain", "Libero"),
+            ("Devon", " a TEAM sub ", "Outside hitter"),
+        ] {
+            let player_id = store
+                .setup(Setup::Player {
+                    season_id: Some(season_id),
+                    profile: first_name_only(name),
+                })
+                .unwrap();
+            store
+                .change_directory(DirectoryChange::Membership {
+                    player_id,
+                    season_id,
+                    details: RosterDetails {
+                        position: Some(position.into()),
+                        team_role: Some(team_role.into()),
+                        ..RosterDetails::default()
+                    },
+                })
+                .unwrap();
+            players.push(player_id);
+        }
+        store.0.execute_batch(
+            "DROP TABLE team_roles;
+             INSERT INTO roles (name) VALUES ('Captain'), ('Starter'), ('Bench'), ('Back-row specialist');
+             PRAGMA user_version = 13;",
+        ).unwrap();
+        drop(store);
+
+        let reopened = Store::open(&path).unwrap();
+        for (&id, expected) in players
+            .iter()
+            .zip([None, None, Some("Captain"), Some("A team sub")])
+        {
+            let details = roster_details(&reopened.0, season_id, id).unwrap().unwrap();
+            assert_eq!(details.team_role.as_deref(), expected);
+            assert!(details.position.is_some());
+        }
+        let overview = reopened.overview().unwrap();
+        let names: Vec<_> = overview
+            .team_roles
+            .iter()
+            .map(|role| role.name.as_str())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "A team starter",
+                "A team sub",
+                "B team starter",
+                "B team sub",
+                "Captain"
+            ]
+        );
+        let positions = preferences::roles(&reopened.0).unwrap();
+        assert!(positions
+            .iter()
+            .any(|role| role.name == "Back-row specialist"));
+        assert!(positions
+            .iter()
+            .all(|role| !["Captain", "Starter", "Bench"].contains(&role.name.as_str())));
+        assert_eq!(reopened.recording(set_id).unwrap().players.len(), 1);
+    }
+
+    #[test]
+    fn team_roles_are_edited_independently_of_positions_and_removal_keeps_assignments() {
+        let mut store = Store::open(Path::new(":memory:")).unwrap();
+        let (_, player_id) = sample_set(&mut store);
+        let season_id = store.overview().unwrap().seasons[0].id;
+        store
+            .change_team_role(TeamRoleChange::Add {
+                name: " Setter ".into(),
+            })
+            .unwrap();
+        assert!(store
+            .change_team_role(TeamRoleChange::Add {
+                name: "setter".into()
+            })
+            .is_err());
+        store
+            .change_directory(DirectoryChange::Membership {
+                player_id,
+                season_id,
+                details: RosterDetails {
+                    position: Some("Setter".into()),
+                    team_role: Some("Setter".into()),
+                    ..RosterDetails::default()
+                },
+            })
+            .unwrap();
+        let id = preferences::team_roles(&store.0)
+            .unwrap()
+            .into_iter()
+            .find(|role| role.name == "Setter")
+            .unwrap()
+            .id;
+        store
+            .change_team_role(TeamRoleChange::Rename {
+                id,
+                name: "Match captain".into(),
+            })
+            .unwrap();
+        store
+            .change_team_role(TeamRoleChange::Delete { id })
+            .unwrap();
+        let details = roster_details(&store.0, season_id, player_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(details.team_role.as_deref(), Some("Match captain"));
+        assert_eq!(details.position.as_deref(), Some("Setter"));
+        assert!(preferences::roles(&store.0)
+            .unwrap()
+            .iter()
+            .any(|role| role.name == "Setter"));
+        assert!(preferences::team_roles(&store.0)
+            .unwrap()
+            .iter()
+            .all(|role| role.id != id));
     }
 
     #[test]
@@ -2616,12 +2751,12 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("volley.sqlite3");
         let future = Connection::open(&path).unwrap();
-        future.pragma_update(None, "user_version", 14).unwrap();
+        future.pragma_update(None, "user_version", 15).unwrap();
         assert!(Store::open(&path).is_err());
         let version: i64 = future
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]

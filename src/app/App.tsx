@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { desktop } from "../desktop/client";
-import type { DirectoryChange, Overview, RecordRemoval, RoleChange } from "../desktop/contracts";
+import type { DirectoryChange, Overview, RecordRemoval } from "../desktop/contracts";
 import { MatchesPage } from "../features/matches/MatchesPage";
 import { MatchWorkspace } from "../features/matches/MatchWorkspace";
 import { SeasonEditor } from "../features/matches/SeasonEditor";
 import { PlayerEditor, PlayerSummary } from "../features/players/PlayerDetails";
 import { PlayerDirectory, PlayerManagement } from "../features/players/PlayerDirectory";
-import { PlayerRoles } from "../features/players/PlayerRoles";
+import { PlayerRoles, type RoleCatalog } from "../features/players/PlayerRoles";
 import { PlayerReporting } from "../features/players/PlayerReporting";
 import type { ReportSelection } from "../features/players/reportSelection";
 import { historyForSet, type History } from "../features/recording/recording";
@@ -30,7 +30,7 @@ export function App() {
   const [opened, setOpened] = useState<{ matchId: number; initial: OpenSetRecording | null }>();
   const [screen, setScreen] = useState<WorkspacePage | "roles">("matches");
   const [rolesFrom, setRolesFrom] = useState<"players" | "settings">("players");
-  const [rolesDialog, setRolesDialog] = useState(false);
+  const [rolesDialog, setRolesDialog] = useState<RoleCatalog>();
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [preferencesDraft, setPreferencesDraft] = useState<Preferences>();
   const [pendingScreen, setPendingScreen] = useState<WorkspacePage>();
@@ -108,11 +108,11 @@ export function App() {
     return saved;
   }
 
-  async function changeRole(change: RoleChange) {
+  async function saveRoleChange(save: () => Promise<void>) {
     let failure: string | null = "The workspace is busy. Try again.";
     await run(async () => {
       try {
-        await desktop.changeRole(change);
+        await save();
         await load();
         failure = null;
       } catch (error) {
@@ -195,7 +195,8 @@ export function App() {
     </>}
     {detail?.kind === "player" && detailPlayer && detail.view === "edit" &&
       <PlayerEditor player={detailPlayer} season={detailSeason} membership={detailMembership} busy={busy}
-         roles={data.roles} onManageRoles={() => setRolesDialog(true)}
+         roles={data.roles} teamRoles={data.team_roles} onManageRoles={() => setRolesDialog("positions")}
+         onManageTeamRoles={() => setRolesDialog("team_roles")}
         onSave={changeDirectory} onCancel={() => openDetail(detail.fromSummary ? { ...detail, view: "summary" } : undefined)} />}
     {detail && (detail.kind === "season" ? !detailSeason : !detailPlayer) &&
       <button disabled={busy} onClick={() => openDetail()}>Back</button>}
@@ -232,10 +233,12 @@ export function App() {
           });
           return saved;
         }} /></div>}
-      {screen === "roles" && <PlayerRoles roles={data.roles} busy={busy} onChange={changeRole}
+       {screen === "roles" && <PlayerRoles roles={data.roles} teamRoles={data.team_roles} busy={busy}
+         onChange={(change) => saveRoleChange(() => desktop.changeRole(change))}
+         onTeamRoleChange={(change) => saveRoleChange(() => desktop.changeTeamRole(change))}
         onBack={() => navigate(rolesFrom)} backLabel={rolesFrom === "settings" ? "Back to Settings" : "Back to Players"} />}
       {activePage === "players" && <div hidden={screen !== "players"}><PlayerDirectory overview={data} busy={busy}
-        onRoles={() => openRoles("players")} onManageRoles={() => setRolesDialog(true)}
+         onRoles={() => openRoles("players")} onManageRoles={() => setRolesDialog("positions")}
         onOpen={(playerId) => openDetail({ kind: "player", playerId, view: "summary", origin: "directory" })}
         onCreated={(playerId) => void run(async () => {
           await load();
@@ -247,10 +250,12 @@ export function App() {
         onPlayerSummary={(playerId, seasonId, reportSelection) =>
           openDetail({ kind: "player", playerId, seasonId, reportSelection, view: "summary", origin: "roster" })}
         onEditPlayer={(playerId, seasonId) => openDetail({ kind: "player", playerId, seasonId, view: "edit", origin: "roster" })}
-        onManageRoles={() => setRolesDialog(true)} />}
+         onManageRoles={() => setRolesDialog("positions")} />}
     </div>
-    {rolesDialog && <PlayerRoles modal roles={data.roles} busy={busy} onChange={changeRole}
-      onBack={() => setRolesDialog(false)} backLabel="Back to player form" />}
+     {rolesDialog && <PlayerRoles modal initialCatalog={rolesDialog} roles={data.roles} teamRoles={data.team_roles} busy={busy}
+       onChange={(change) => saveRoleChange(() => desktop.changeRole(change))}
+       onTeamRoleChange={(change) => saveRoleChange(() => desktop.changeTeamRole(change))}
+       onBack={() => setRolesDialog(undefined)} backLabel="Back to player form" />}
     {pendingScreen && <ActionDialog title="Discard Settings changes?" submitLabel="Discard changes"
       onClose={() => setPendingScreen(undefined)} onSave={async () => {
         setSettingsDirty(false);

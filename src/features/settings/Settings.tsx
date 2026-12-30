@@ -43,7 +43,7 @@ export function Settings({ data, busy, draft, onPreview, onPreferences, onShortc
           disabled={busy} onClick={() => setSection("shortcuts")}>Shortcuts
           {shortcutsDirty && <span aria-hidden="true"> •</span>}
         </button>
-        <button disabled={busy} onClick={onRoles}>Player roles <span aria-hidden="true">↗</span></button>
+        <button disabled={busy} onClick={onRoles}>Positions and team roles <span aria-hidden="true">↗</span></button>
       </nav>
       <div className="panel settings-content">
         <section hidden={section !== "graphics"} aria-labelledby="graphics-heading">

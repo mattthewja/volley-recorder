@@ -299,16 +299,18 @@ cover these decisions:
   previously saved preferences.
 - **Players → Manage roles** is the primary entry. Settings links to the
   same editor, and player creation and editing can open it without dropping
-  their drafts. A renamed selected role follows its new label; a removed
-  choice keeps its last selected label.
-- A role may have an optional short name. The default position abbreviations
+  their drafts. A renamed selection follows its new label; a removed
+  choice keeps its last selected label. Volleyball positions and team roles
+  have separate catalogs. Team roles describe a player's season assignment
+  and have a name only; they do not change the court lineup or participation.
+- A volleyball position may have an optional short name. The default position abbreviations
   are S (Setter), OH (Outside hitter), OPP (Opposite hitter), MB (Middle
   blocker), and L (Libero). Full names and nonblank short names must each
   be unique, ignoring case. A duplicate attempt is rejected and explained
   in a dialog without clearing the draft.
-- Default role colors are blue for Setter, purple for Opposite hitter,
+- Default position colors are blue for Setter, purple for Opposite hitter,
   orange for Outside hitter, red for Libero, and green for Middle blocker.
-  The role picker can change the color independently of the role name.
+  The position editor can change the color independently of the position name.
 - Use motion to show control feedback and the active workspace. Follow both
   the app's motion preference and the system's reduced-motion preference.
 - Display jersey numbers inside a jersey silhouette, including in editable

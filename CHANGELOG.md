@@ -70,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   AI attribution, merging), AGENTS.md, and .github/pull_request_template.md.
 
 ### Changed
+- Volleyball positions and team roles have separate catalogs. Season team
+  roles have their own defaults and no colors. Schema v14 clears old team
+  assignments that were recorded as volleyball positions.
 - The Players directory is a searchable, sortable table with name and
   preferred-position filters.
 - Player Summary, Player Comparison, and season roster statistics default

@@ -55,7 +55,7 @@ with that identifier share the same data. Keep synthetic trial data separate
 from real records by passing `--config` with a JSON config file containing
 `{"identifier":"app.volleyrecorder.trial"}` to the Tauri CLI.
 
-The current source build uses schema v13 and upgrades dated databases in place.
+The current source build uses schema v14 and upgrades dated databases in place.
 Older counts do not get synthetic history. Existing player names are kept
 intact in the first-name field for later editing. Earlier test databases
 containing undated seasons remain untouched and show a reset message on open.
@@ -117,8 +117,10 @@ Enter or when leaving the cell; Esc cancels. Redo is `Ctrl/Cmd+Shift+Z` or
 for theme, interface size, transitions, and feedback sounds, or **Shortcuts**
 for action keys. Graphics & audio changes preview immediately; save to keep
 them, or leave and confirm discarding to restore the saved settings.
-Manage positions and team roles from **Players → Manage roles**.
-The role editor is also available from Settings and player forms.
+Manage positions and team roles separately from **Players → Manage roles**.
+Positions have colors for court cards and preferred-position badges. Team
+roles are optional season assignments, such as **A team starter** or **B team
+sub**. Spring 2027 demo builds include examples of all four default team roles.
 
 In **Players**, search names or combine **Name fields** with **Preferred
 positions** to narrow the directory. Select a column heading to sort it
