@@ -6,6 +6,7 @@ import { defaultSourceId, eligibleSources, rosterFields } from "./rosterCopy";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
 import { Jersey } from "../../ui/Jersey";
+import { PositionBadge } from "../../ui/PositionBadge";
 import { nameFields, PlayerProfileFields, profileFields, readPlayerProfile } from "./PlayerDetails";
 import { PlayerFilterChoices } from "./PlayerFilterChoices";
 import { searchTerms, searchText } from "./playerSearch";
@@ -116,10 +117,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
               </th>
               <td>{player.middle_name ?? "–"}</td>
               <td>{player.last_name ?? "–"}</td>
-              <td>{position ? <span className="directory-position">
-                {color && <span className="role-color-swatch" style={{ backgroundColor: color }} aria-hidden="true" />}
-                <span>{position}</span>
-              </span> : "–"}</td>
+              <td>{position ? <PositionBadge position={position} color={color} /> : "–"}</td>
             </tr>;
           })}
           {!visiblePlayers.length && <tr><td colSpan={profileFields.length}>

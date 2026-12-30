@@ -546,7 +546,7 @@ dialog label.inline { white-space: normal; }
 .player-filter-options { display: grid; gap: 0.35rem; padding: 0.25rem 0.6rem 0.6rem; }
 .player-filter-count { color: var(--muted); font-size: 0.875rem; margin-block-end: 0.35rem; }
 .directory-table thead button { white-space: nowrap; }
-.directory-position {
+.position-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -557,7 +557,8 @@ dialog label.inline { white-space: normal; }
   font-size: 0.82rem;
   overflow-wrap: anywhere;
 }
-.directory-position .role-color-swatch { flex: none; margin-inline-end: 0; }
+.position-badge .role-color-swatch { flex: none; margin-inline-end: 0; }
+.roster-statistics .position-badge { display: flex; inline-size: fit-content; margin-block-start: 0.12rem; font-weight: 500; }
 .player-profile .toolbar { align-items: center; margin-bottom: 0.55rem; }
 .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.45rem; margin: 0.5rem 0; }
 .detail-grid div { padding: 0.6rem; border-radius: 0.48rem; background: var(--subtle); }

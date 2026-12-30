@@ -75,7 +75,7 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
           </div>
         </div>
         {added !== undefined && <p role="status">{added} {added === 1 ? "player" : "players"} added to {season.name}.</p>}
-        <SeasonRoster season={season} seasons={overview.seasons} memberships={roster} players={overview.players} busy={busy}
+        <SeasonRoster season={season} seasons={overview.seasons} memberships={roster} players={overview.players} roles={overview.roles} busy={busy}
           onOpen={(playerId, selection) => onPlayerSummary(playerId, season.id, selection)}
           onEdit={(playerId) => onEditPlayer(playerId, season.id)} />
       </section>

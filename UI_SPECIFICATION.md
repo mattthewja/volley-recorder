@@ -110,7 +110,9 @@ player colors when comparing players. Display attempt volume with rates,
 matches and sets played out of the report totals, and gaps in trends.
 The season roster switches between membership details and a sortable
 statistics table. Search names and exact season jersey numbers, and combine
-volleyball position, team role, and year filters. Show the number of visible
+volleyball position, team role, and year filters. Display the season’s
+volleyball position with the same role-color badge in both views; in
+Statistics, place it below the player’s name. Show the number of visible
 players, allow clearing the filters, and keep each season’s filters when
 switching views. Roster filters change which rows appear; the report’s
 scope and calculations are independent. The statistics view shares the
