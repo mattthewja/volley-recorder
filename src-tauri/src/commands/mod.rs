@@ -5,7 +5,7 @@ use crate::recording::Edit;
 use crate::sqlite::{
     DirectoryChange, HistoryEntry, LineupChange, MatchResultChange, MatchReview, MatchRosterChange,
     OpenSetRecording, Overview, Preferences, RecordRemoval, ReportMatch, RoleChange, SaveResult,
-    SetChange, SetLineup, Setup, Store,
+    SetChange, SetLineup, Setup, Store, TeamRoleChange,
 };
 
 type Database<'a> = State<'a, Result<Mutex<Store>, String>>;
@@ -78,6 +78,11 @@ pub fn save_preferences(db: Database<'_>, preferences: Preferences) -> Result<()
 #[tauri::command]
 pub fn change_role(db: Database<'_>, change: RoleChange) -> Result<(), String> {
     with_store(db, |store| store.change_role(change))
+}
+
+#[tauri::command]
+pub fn change_team_role(db: Database<'_>, change: TeamRoleChange) -> Result<(), String> {
+    with_store(db, |store| store.change_team_role(change))
 }
 
 #[tauri::command]

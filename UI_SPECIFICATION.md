@@ -121,14 +121,18 @@ unsaved changes asks before discarding them. Graphics & audio preferences
 preview as they change, and discarding restores the saved appearance and
 feedback behavior.
 
-**Players → Manage roles** is the main entry to the shared role editor.
-Settings links to the same editor. New player and Edit details can open it
-and return without losing unfinished changes.
-Roles may have a short name for compact placement. Show the full name with
-ellipsis when no short name is set and space runs out. Role names and
-nonblank short names must each be unique, ignoring case. A duplicate
-shows an informational dialog and leaves the edit form intact.
-New and existing roles offer a visual color picker.
+**Players → Manage roles** opens separate **Volleyball positions** and
+**Team roles** catalogs. Settings links to the same editor. Player forms
+can manage positions and a season member's form can open team roles
+directly without losing unfinished changes.
+Volleyball positions have an editable color and an optional short name.
+Show the full name with ellipsis when no short name is set and space runs
+out. Position names and nonblank short names must each be unique, ignoring
+case. A duplicate shows an informational dialog and leaves the draft intact.
+Team roles are optional season assignments with an editable name and no
+color. Start with **A team starter**, **A team sub**, **B team starter**, and
+**B team sub**. Renaming a team role updates season assignments; removing it
+from the choices keeps existing assignment labels.
 Future file operations use native dialogs. Restore will show what it
 replaces and ask for confirmation. Excel export is a report, not a restore
 mechanism.

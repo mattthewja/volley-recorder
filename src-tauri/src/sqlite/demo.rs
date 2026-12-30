@@ -9,17 +9,17 @@ use super::{
 
 pub const APP_IDENTIFIER: &str = "app.volleyrecorder.demo";
 
-const PLAYERS: [(&str, &str, &str, &str); 10] = [
-    ("Alex", "Morgan", "2", "Setter"),
-    ("Ben", "Carter", "5", "Outside hitter"),
-    ("Chris", "Lee", "7", "Outside hitter"),
-    ("Daniel", "Brooks", "9", "Opposite hitter"),
-    ("Ethan", "Reed", "11", "Middle blocker"),
-    ("Felix", "Nguyen", "12", "Middle blocker"),
-    ("Gabe", "Miller", "14", "Libero"),
-    ("Henry", "Park", "16", "Outside hitter"),
-    ("Isaac", "Rivera", "18", "Middle blocker"),
-    ("Jack", "Wilson", "21", "Outside hitter"),
+const PLAYERS: [(&str, &str, &str, &str, &str); 10] = [
+    ("Alex", "Morgan", "2", "Setter", "A team starter"),
+    ("Ben", "Carter", "5", "Outside hitter", "A team starter"),
+    ("Chris", "Lee", "7", "Outside hitter", "A team starter"),
+    ("Daniel", "Brooks", "9", "Opposite hitter", "A team starter"),
+    ("Ethan", "Reed", "11", "Middle blocker", "A team starter"),
+    ("Felix", "Nguyen", "12", "Middle blocker", "A team starter"),
+    ("Gabe", "Miller", "14", "Libero", "A team starter"),
+    ("Henry", "Park", "16", "Outside hitter", "A team sub"),
+    ("Isaac", "Rivera", "18", "Middle blocker", "B team starter"),
+    ("Jack", "Wilson", "21", "Outside hitter", "B team sub"),
 ];
 
 const MATCHES: [(&str, &str, &[[u32; 2]]); 3] = [
@@ -65,7 +65,7 @@ fn populate(store: &mut Store) -> Result<()> {
         start_date: "2027-01-11".into(),
     })?;
     let mut players = Vec::new();
-    for (first, last, jersey, position) in PLAYERS {
+    for (first, last, jersey, position, team_role) in PLAYERS {
         let player = store.setup(Setup::Player {
             season_id: Some(season),
             profile: PlayerProfile {
@@ -81,6 +81,7 @@ fn populate(store: &mut Store) -> Result<()> {
             details: RosterDetails {
                 jersey: Some(jersey.into()),
                 position: Some(position.into()),
+                team_role: Some(team_role.into()),
                 ..RosterDetails::default()
             },
         })?;
@@ -404,6 +405,20 @@ mod tests {
         let overview = store.overview().unwrap();
         assert_eq!(overview.seasons[0].name, "Spring 2027");
         assert_eq!(overview.players.len(), 10);
+        let assignments: BTreeSet<_> = overview
+            .memberships
+            .iter()
+            .filter_map(|row| row.details.team_role.as_deref())
+            .collect();
+        assert_eq!(
+            assignments,
+            BTreeSet::from([
+                "A team starter",
+                "A team sub",
+                "B team starter",
+                "B team sub"
+            ])
+        );
         assert_eq!(overview.matches.len(), 4);
         assert_eq!(overview.sets.iter().filter(|set| set.completed).count(), 12);
 

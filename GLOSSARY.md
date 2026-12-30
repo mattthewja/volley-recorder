@@ -33,6 +33,11 @@ and match records.
 A **Player**'s membership in one **Season**. It can carry the player's
 jersey number, volleyball position, team role, and academic or program year.
 
+**Team role**:
+A player's assignment within a season's squad, such as **A team starter**
+or **B team sub**. It is separate from their volleyball position and does
+not determine who is on court or who played in a set.
+
 **Season roster**:
 The **Players** with a **Season membership** in that **Season**.
 

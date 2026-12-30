@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Role } from "../model/roster";
 
 export function RoleSelect({ roles, current, onChange, name, label, disabled }: {
-  roles: Role[];
+  roles: Pick<Role, "id" | "name">[];
   current?: string | null;
   onChange?: (value: string | null) => void;
   name?: string;

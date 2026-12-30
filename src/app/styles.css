@@ -204,6 +204,7 @@ button.destructive { color: var(--danger); }
 .preferences-form { display: grid; gap: 0.65rem; margin-top: 0.75rem; }
 .player-roles-page, .player-roles-dialog { max-inline-size: 42rem; }
 .player-roles-dialog { width: min(42rem, calc(100% - 1.5rem)); }
+.player-roles-page > h2, .player-roles-dialog > h2 { margin-block: 0.6rem; }
 .player-roles-page > header, .player-roles-dialog > header { margin-block: 0.8rem 0.35rem; }
 .role-list { list-style: none; margin-block-start: 0.55rem; }
 .role-list li { padding: 0.38rem 0; border-bottom: 1px solid var(--edge); }

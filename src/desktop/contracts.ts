@@ -1,5 +1,5 @@
 import type { Outcome, Score, SetOutcome, SetSummary, Shortcuts } from "../model/recording";
-import type { Match, MatchRosterMember, Player, PlayerProfile, Role, RosterDetails, RosterField, Season, SeasonMembership } from "../model/roster";
+import type { Match, MatchRosterMember, Player, PlayerProfile, Role, RosterDetails, RosterField, Season, SeasonMembership, TeamRole } from "../model/roster";
 import type { Preferences } from "../model/preferences";
 import type { Counter, Participation } from "../statistics/stats";
 
@@ -19,6 +19,7 @@ export type Overview = {
   shortcuts: Shortcuts;
   preferences: Preferences;
   roles: Role[];
+  team_roles: TeamRole[];
 };
 
 export type Setup =
@@ -64,4 +65,9 @@ export type MatchResultChange = {
 export type RoleChange =
   | { kind: "add"; name: string; short_name: string | null; color: string }
   | { kind: "rename"; id: number; name: string; short_name: string | null; color: string }
+  | { kind: "delete"; id: number };
+
+export type TeamRoleChange =
+  | { kind: "add"; name: string }
+  | { kind: "rename"; id: number; name: string }
   | { kind: "delete"; id: number };
