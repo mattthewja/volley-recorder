@@ -381,8 +381,52 @@ into the player summary. No schema change was needed.
       live edits and corrections, Undo/Redo, rejected saves, and set switching.
       No database migration was needed.
 
+## Release sequence
+
+### Preview 2 — Windows operator prerelease
+
+Land the [Player Comparison PR](https://github.com/mattthewja/volley-recorder/pull/42)
+and freeze features. Build the Windows x64 installer and checksum from
+`main`, with a separate Spring 2027 demo. Verify a clean Windows install
+([#9](https://github.com/mattthewja/volley-recorder/issues/9)), an upgrade
+using a copy of a Preview 1 database, and a real set with recording,
+correction, restart, and review ([#2](https://github.com/mattthewja/volley-recorder/issues/2)).
+Fix blockers before publishing `v0.1.0-preview.2` as a GitHub prerelease.
+
+### First stable GitHub release
+
+After Preview 2, finish the fixed volleyball workflow. Prioritize full
+database backup and restore (#8), then add the user-managed year catalog
+and match-date filters (#24).
+
+Build match groups (#19) before group review (#20) and the group-scoped
+slice of reporting (#6). Finish the remaining report scopes (#6), then
+deliver roster and Match Review charts (#21 and #23) and independent
+reference scopes (#41) on those controls. Complete live scoring (#4)
+and manual rotation tallies (#3), using the real-set trial to prioritize
+them. Validate Windows and macOS (#9 and #10) as packaging becomes available.
+
+Implement Excel export (#7) as the last feature, once the recording model,
+report scopes, and calculations are stable. Export selected matches, selected
+match groups, selected seasons, or all recorded data. Verify each scope against
+the reports and test the workbook in Excel and Google Sheets before release.
+
+### Later configurable release
+
+[#26](https://github.com/mattthewja/volley-recorder/issues/26) explores a
+modular editor for user-defined statistics and recording actions, with
+the existing volleyball workflow as a ready-to-use default. Start with
+visual building blocks. Evaluate a small expression language only if it
+makes useful rules easier to express without requiring users to write code.
+Possible examples are an action that adds `n` to a raw field and a
+`Points Lost %` metric computed as `1 - ([Points Won] / [Total Points])`
+when total points include both sides and are known and nonzero. These
+examples are exploratory; syntax and point definitions are not yet decided.
+Keep derived fields read-only and preserve what saved entries and Undo/Redo
+mean when definitions change.
+
 ## M4 — Reports and data portability
-Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, XLSX report snapshots at all approved scopes, full database backup/restore.
+Filters and grouped tables, derived metrics, basic comparison/trend/rotation charts, and full database backup/restore. Build XLSX snapshots at the end of the first stable release's feature work.
 
 **Gate:** independently recompute fixtures and compare report/export; open workbook in Excel-compatible reader; ensure data exported as numeric values/percentages, definitions, notes and all raw context bins. Back up, modify, restore and verify all data/settings. Reject corrupted/incompatible restore; previous DB stays usable.
 
@@ -410,7 +454,7 @@ Resolve end-user validation items (or document accepted provisional behavior exp
 | T14 | Repeated opponent, standalone match, multiple sets | Separate matches; correct hierarchy and filters; no double count |
 | T15 | Two sets unequal attempts | Weighted aggregate from sums, not mean of averages |
 | T16 | Filters + chart missing/zero | Correct slice; null gaps; team rotation unaffected by irrelevant player filters |
-| T17 | All four export scopes | Complete filterable numeric snapshots, definition/version, notes/participation; no formulas; report matches UI |
+| T17 | Selected matches, groups, seasons, and all data | Complete filterable numeric snapshots without duplicate records, definition/version, notes/participation; no formulas; report matches UI |
 | T18 | Export strings beginning = | Stored as literal text |
 | T19 | Backup/restore with data plus settings | Full consistent restoration; invalid/incompatible file safe rejection; confirmation |
 | T20 | Crash/restart and migration | All committed changes recovered, no partial operations, historical data maintained |

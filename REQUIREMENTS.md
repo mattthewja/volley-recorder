@@ -4,7 +4,7 @@
 ## Product and scope
 - Windows and macOS installed desktop app; fully usable offline. One team per database; no accounts or network services.
 - One flexible workflow for live observation and retrospective external-video review. Operator may have coaching/playing responsibilities; brief interrupted sessions are normal.
-- Replace player and rotation spreadsheets, organization, reporting and Excel export in the first complete release. Start fresh; no import of historical spreadsheets.
+- Replace player and rotation spreadsheets, organization, reporting and Excel export in the first complete release. Stabilize recording and reporting before implementing export. Start fresh; no import of historical spreadsheets.
 - Persist per-player/per-set and per-rotation/per-set aggregates as the source of truth. Keep a separate history of committed entries and corrections for review; it is not a rally log.
 
 ## F1 — Roster and hierarchy (R4)
@@ -34,7 +34,7 @@ Implement STATISTICAL_SPECIFICATION.md, including nine attack counters (combined
 - Historical edits propagate to all reports; dates and repeated opponents not conflated. Missing observations are not guaranteed zeros in reality; present as recorded totals.
 
 ## F5 — Exports and recovery (R1, R5)
-- XLSX snapshots for individual set, match, tournament, season. Consolidated, filterable sheets preserve raw and derived info, score/rotation (if known), notes, participation, hierarchy identifiers and statistical definition/version. Values, not external recalculating workbook formulas.
+- XLSX snapshots for selected matches, selected match groups, selected seasons, or all recorded data. Include each qualifying record once. Consolidated, filterable sheets preserve raw and derived info, score/rotation (if known), notes, participation, hierarchy identifiers and statistical definition/version. Values, not external recalculating workbook formulas.
 - Manual full-database backup and restore, distinct from report export; restore validates file and explicitly confirms replacement. Preserve complete application state.
 - Source workbooks are references only; never overwrite or require Excel installed.
 
@@ -47,7 +47,7 @@ Implement STATISTICAL_SPECIFICATION.md, including nine attack counters (combined
 - No telemetry by default (proposal consistent with offline scope).
 
 ## Explicitly excluded
-Cloud/sync/accounts/collaboration, multiple-team admin, mobile/web release, video playback/processing, rally reconstruction, full rules engine, opponent-player tracking, scheduling/bracket system, custom formula builder, predictive analytics, historical spreadsheet migration, personnel/attendance management.
+Cloud/sync/accounts/collaboration, multiple-team admin, mobile/web release, video playback/processing, rally reconstruction, full rules engine, opponent-player tracking, scheduling/bracket system, predictive analytics, historical spreadsheet migration, personnel/attendance management. Configurable statistics and recording actions, including a possible formula editor, are deferred until after the first complete release; see [#26](https://github.com/mattthewja/volley-recorder/issues/26).
 
 ## Acceptance
 See IMPLEMENTATION_PLAN.md for milestone gates and END_USER_VALIDATION.md for statistical/user workflow confirmation. The release is complete only when a real set can be recorded and corrected, reports match independently computed expected values, backups restore, XLSX opens correctly, and both desktop platforms are tested.

@@ -64,7 +64,11 @@ Set notes | player notes | rotation totals / manual entry | Undo / Redo | Comple
 Defaults are provisional. Use easily discoverable hints, simple editable mappings, conflict detection, reset to defaults. Native Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or OS-standard redo). Example attack Q/W/E IS kill/continue/error, A/S/D OOS, assign unknown outcomes and other families without collisions; player selection keys must work with jersey duplicates/optional numbers (e.g. roster index bindings). No multi-key macros. Disable recording shortcuts while text input/editing grid/modal, do not steal native text undo or OS shortcuts. Ignore unwanted key-repeat; test on macOS/Windows. Mouse/trackpad equivalents always available.
 
 ## Statistics
-Reusable page: scope and hierarchical filters, category tabs/full grid, sortable metrics, rows for player/team and separate rotation table. Show underlying attempt counts and participation state; compare ratios with volume context. Charts: selected metric player comparison, trend by match/competition/date, rotation breakpoint/sideout and differential. Undefined values appear dash/ gaps, not zero. Pass effective filter scope to calculations. Rotation view remains team-level; player/position filters only apply to relevant player analysis, label/disable irrelevant filters. Provide export scope selection (set/match/tournament/season) and clear report context.
+Reusable page: scope and hierarchical filters, category tabs/full grid, sortable metrics, rows for player/team and separate rotation table. Show underlying attempt counts and participation state; compare ratios with volume context. Charts: selected metric player comparison, trend by match/competition/date, rotation breakpoint/sideout and differential. Undefined values appear dash/ gaps, not zero. Pass effective filter scope to calculations. Rotation view remains team-level; player/position filters only apply to relevant player analysis, label/disable irrelevant filters.
+
+When Excel export is added, let the operator choose selected matches,
+selected match groups, selected seasons, or all recorded data. Show the
+effective export scope and included records before writing the workbook.
 
 Within a match, Review is separate from Recorder. Start with all sets selected;
 use the same set selection for combined totals, per-set breakdown and visual
