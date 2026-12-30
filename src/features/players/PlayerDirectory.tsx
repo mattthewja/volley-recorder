@@ -36,17 +36,17 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
   const [positions, setPositions] = useState<(string | null)[]>([]);
   const [sort, setSort] = useState<{ field: SortField; descending: boolean }>({ field: "last_name", descending: false });
   const terms = searchText(search).split(/\s+/).filter(Boolean);
-  const positionChoices = new Map<string, string>();
-  for (const { name } of overview.roles) positionChoices.set(searchText(name), name);
+  const positionChoices = new Map<string, { label: string; color?: string }>();
+  for (const { name, color } of overview.roles) positionChoices.set(searchText(name), { label: name, color });
   for (const { preferred_position } of overview.players) {
     if (preferred_position && !positionChoices.has(searchText(preferred_position))) {
-      positionChoices.set(searchText(preferred_position), preferred_position);
+      positionChoices.set(searchText(preferred_position), { label: preferred_position });
     }
   }
   for (const position of positions) {
-    if (position !== null && !positionChoices.has(position)) positionChoices.set(position, position);
+    if (position !== null && !positionChoices.has(position)) positionChoices.set(position, { label: position });
   }
-  const positionOptions = [...positionChoices].sort(([, a], [, b]) => alphabetic.compare(a, b));
+  const positionOptions = [...positionChoices].sort(([, a], [, b]) => alphabetic.compare(a.label, b.label));
   const visiblePlayers = overview.players.filter((player) => {
     if (player.archived && !showArchived) return false;
     const position = searchText(player.preferred_position) || null;
@@ -98,7 +98,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
         <summary>Preferred positions{positions.length > 0 && ` (${positions.length})`}</summary>
         <div className="directory-filter-options">
           {positionCheckbox(null, "No preferred position")}
-          {positionOptions.map(([position, label]) => positionCheckbox(position, label))}
+          {positionOptions.map(([position, { label }]) => positionCheckbox(position, label))}
         </div>
       </details>
       <button type="button" disabled={!filtering} onClick={() => {
@@ -119,15 +119,22 @@ export function PlayerDirectory({ overview, busy, onOpen, onCreated, onRoles, on
           </th>)}
         </tr></thead>
         <tbody>
-          {visiblePlayers.map((player) => <tr key={player.id}>
-            <th scope="row"><button className="text-button" disabled={busy} aria-label={`Open ${player.name}${player.archived ? " (archived)" : ""}`}
-              onClick={() => onOpen(player.id)}>{player.first_name}</button>
-              {player.archived && <small> · Archived</small>}
-            </th>
-            <td>{player.middle_name ?? "–"}</td>
-            <td>{player.last_name ?? "–"}</td>
-            <td>{player.preferred_position ?? "–"}</td>
-          </tr>)}
+          {visiblePlayers.map((player) => {
+            const position = player.preferred_position;
+            const color = positionChoices.get(searchText(position))?.color;
+            return <tr key={player.id}>
+              <th scope="row"><button className="text-button" disabled={busy} aria-label={`Open ${player.name}${player.archived ? " (archived)" : ""}`}
+                onClick={() => onOpen(player.id)}>{player.first_name}</button>
+                {player.archived && <small> · Archived</small>}
+              </th>
+              <td>{player.middle_name ?? "–"}</td>
+              <td>{player.last_name ?? "–"}</td>
+              <td>{position ? <span className="directory-position">
+                {color && <span className="role-color-swatch" style={{ backgroundColor: color }} aria-hidden="true" />}
+                <span>{position}</span>
+              </span> : "–"}</td>
+            </tr>;
+          })}
           {!visiblePlayers.length && <tr><td colSpan={profileFields.length}>
             {filtering ? "No players match these filters." : "No players to display."}
           </td></tr>}

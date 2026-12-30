@@ -95,8 +95,9 @@ New seasons, players and matches open separate creation dialogs from their
 lists. The Players directory is a table with sortable first, middle, and
 last names and preferred positions. Search across the full name, filter
 individual name fields by their beginning, and combine those filters with
-one or more preferred positions, including no preferred position. Keep
-archived players hidden until requested. New preferred-position assignments
+one or more preferred positions, including no preferred position. Show each
+preferred position as a text badge with its role-color swatch when available.
+Keep archived players hidden until requested. New preferred-position assignments
 must use labels of 40 characters or fewer; existing longer labels remain
 visible and do not block unrelated edits.
 
