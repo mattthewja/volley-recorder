@@ -21,7 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   season for each player. **Import season roster** retains automatic source selection.
 - Roster add, import, and removal use toasts for successful actions.
 - Roster details supports saved custom row order, field sorting, and click-to-open
-  rows. The action menu reveals its options from the row’s ellipsis.
+  rows. While reordering, the row follows the pointer and settles into an
+  animated insertion gap. The action menu reveals its options from the row’s
+  ellipsis. The roster toolbar groups creation and roster options separately.
 
 ## [0.1.0-preview.2] - 2026-12-30
 

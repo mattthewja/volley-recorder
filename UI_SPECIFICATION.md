@@ -153,23 +153,26 @@ player report filters and keeps each player visible while its wider columns scro
 
 Click a roster row to open the player summary. In Roster details, drag the
 handle or use Up/Down while focused on it in **Custom order** to save a
-season-specific order. Dragging animates the surrounding rows; reduced
-motion disables the animation. With filters active, only visible players
+season-specific order. A dragged row follows the pointer, the surrounding
+rows slide to open one gap, and the row settles into it on drop. Escape
+cancels the move. Reduced motion disables the animation. With filters active, only visible players
 change places. Click a column heading to sort by that field without
 changing the saved order. New memberships appear at the end of custom order.
 
-Each Roster details row has an ellipsis menu with **Edit details** and
+Each Roster details row has an ellipsis menu with **Edit season details** and
 **Remove from season roster…**. Confirm the
 player and season before removing the membership. Keep the directory profile,
 other memberships, existing match rosters, and recorded statistics.
 
-**Add existing players…** lets operators select directory players and
+**Add players** opens a choice between **New player…** and **Add existing players…**.
+The latter lets operators select directory players and
 optionally import jersey, position, team role, and year from a different
 source season for each selected player. Preview the selected details.
 Players without a selected source are added with blank season details.
-**Import season roster…** retains automatic source selection and field choices.
+**Roster options** contains **Manage year options…** and **Import season roster…**,
+which retains automatic source selection and field choices.
 
-Use **Manage year options…** on the roster or in a season member’s edit form
+Use **Manage year options…** in **Roster options** or in a season member’s edit form
 to add, rename, or remove choices. Start with **First year**, **Second year**,
 **Third year**, **Fourth year**, and **4+**. Normalize clear legacy equivalents;
 retain other existing labels as assignments without adding them to the catalog.

@@ -481,12 +481,30 @@ kbd { display: inline-grid; place-items: center; min-width: 1.15rem; min-height:
 .data-panel > h2, .review-filter .section-heading { margin-bottom: 0.58rem; }
 .stat-filter, .roster-table { margin-block: 0.65rem; }
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.roster-order-toolbar small { color: var(--muted); }
 .roster-detail-grid table { position: relative; }
 .roster-row-name { display: flex; align-items: center; gap: 0.3rem; }
 .roster-clickable-row { cursor: pointer; }
 .roster-clickable-row:hover { --row: var(--subtle); }
-.roster-clickable-row[data-moving="true"] { --row: var(--selected); }
+.roster-detail-grid tr[data-gap] { --row: var(--surface); cursor: grabbing; }
+.roster-detail-grid tr[data-gap] :is(th, td) { border-bottom-color: transparent; }
+.roster-detail-grid tr[data-gap] :is(th, td) > * { opacity: 0; pointer-events: none; }
+.roster-drag-overlay {
+  position: fixed;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  table-layout: fixed;
+  overflow: hidden;
+  border-radius: 0.55rem;
+  background: var(--surface);
+  box-shadow: 0 8px 22px #071c2438, 0 2px 6px #071c2422;
+  will-change: transform;
+}
+.roster-drag-overlay tr { --row: var(--selected); }
+.roster-drag-overlay th:first-child { position: static; padding-inline-start: 0.25rem; }
+.roster-drag-overlay .roster-drag-handle { color: var(--accent); }
+.roster-drag-overlay .text-button { border: 1px solid transparent; font-size: 0.875rem; font-weight: 620; line-height: 1.2; }
+.roster-drag-overlay .roster-row-tools { text-align: end; }
 .roster-detail-grid .roster-row-tools { width: 1%; padding-inline: 0.25rem; text-align: end; }
 .roster-detail-grid th:first-child { padding-inline-start: 0.25rem; }
 .roster-detail-grid thead th:first-child button { margin-inline-start: 1.95rem; }
@@ -504,7 +522,6 @@ kbd { display: inline-grid; place-items: center; min-width: 1.15rem; min-height:
 }
 .roster-drag-handle { cursor: grab; touch-action: none; }
 .roster-drag-handle:disabled { opacity: 0.35; }
-.roster-clickable-row[data-moving="true"] .roster-drag-handle { cursor: grabbing; color: var(--accent); }
 .roster-actions-trigger:has(+ :popover-open) { color: var(--accent); background: var(--selected); }
 .roster-actions-overlay {
   position: fixed;

@@ -33,6 +33,7 @@ export function App() {
   const [rolesFrom, setRolesFrom] = useState<"players" | "settings">("players");
   const [rolesDialog, setRolesDialog] = useState<RoleCatalog>();
   const [settingsDirty, setSettingsDirty] = useState(false);
+  const [reorderingRoster, setReorderingRoster] = useState(false);
   const toast = useToast();
   const [preferencesDraft, setPreferencesDraft] = useState<Preferences>();
   const [pendingScreen, setPendingScreen] = useState<WorkspacePage>();
@@ -191,7 +192,7 @@ export function App() {
     season_id === detailSeason?.id && player_id === detailPlayer?.id,
   );
   return <main>
-    {busy && <p role="status">Working…</p>}
+    {busy && <p className={reorderingRoster ? "sr-only" : undefined} role="status">Working…</p>}
     <Toast {...toast} />
     {error && <p className="error" role="alert">{error}</p>}
     {detail?.kind === "season" && detailSeason && <SeasonEditor season={detailSeason} busy={busy}
@@ -273,7 +274,15 @@ export function App() {
         })} /></div>}
       {screen === "matches" && <MatchesPage overview={data} season={season} busy={busy} run={run} reload={load}
          onSeason={setSeasonId} onOpen={openMatch} onRemove={removeRecord} notify={toast.notify}
-         onChange={(change) => saveWithFeedback(() => persistDirectory(change))}
+          onChange={async (change) => {
+            if (change.kind !== "reorder_roster") return saveWithFeedback(() => persistDirectory(change));
+            setReorderingRoster(true);
+            try {
+              return await saveWithFeedback(() => persistDirectory(change));
+            } finally {
+              setReorderingRoster(false);
+            }
+          }}
         onEditSeason={(id) => { setSeasonId(id); openDetail({ kind: "season", seasonId: id }); }}
         onPlayerSummary={(playerId, seasonId, reportSelection) =>
           openDetail({ kind: "player", playerId, seasonId, reportSelection, view: "summary", origin: "roster" })}

@@ -4,6 +4,7 @@ import { desktop } from "../../desktop/client";
 import type { DirectoryChange, Overview, RecordRemoval } from "../../desktop/contracts";
 import type { Season } from "../../model/roster";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
+import { ActionPopover } from "../../ui/ActionPopover";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
 import type { Notify } from "../../ui/Toast";
 import { PlayerProfileFields, readPlayerProfile } from "../players/PlayerDetails";
@@ -66,10 +67,14 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
       <section className="panel data-panel roster-panel">
         <div className="section-heading"><h2>Season roster</h2>
           <div className="toolbar">
-            <button className="primary" disabled={busy} onClick={() => setCreate("existing")}>Add existing players…</button>
-            <button disabled={busy} onClick={() => setCreate("player")}>New player…</button>
-            <button disabled={busy} onClick={() => setCreate("import")}>Import season roster…</button>
-            <button disabled={busy} onClick={onManageYears}>Manage year options…</button>
+            <ActionPopover label="Add players" primary busy={busy} actions={[
+              { label: "Add existing players…", run: () => setCreate("existing") },
+              { label: "New player…", run: () => setCreate("player") },
+            ]} />
+            <ActionPopover label="Roster options" busy={busy} actions={[
+              { label: "Import season roster…", run: () => setCreate("import") },
+              { label: "Manage year options…", run: onManageYears },
+            ]} />
           </div>
         </div>
         <SeasonRoster season={season} seasons={overview.seasons} memberships={roster} players={overview.players} roles={overview.roles}
