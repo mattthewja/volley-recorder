@@ -96,17 +96,26 @@ it("uses each defined peer rate once and excludes the featured player", () => {
   expect(peerReference(report.totals, 1, hitting, "total", "none")).toBeNull();
 });
 
-it("withholds per-set counts for unknown participation and excludes DNP from the denominator", () => {
-  const report = summarizePlayerReport([match(1, [
-    { player_id: 1, participation: "played", counts: { is_k: 3 } },
-    { player_id: 1, participation: "dnp", counts: {} },
-    { player_id: 2, participation: "played", counts: { is_k: 1 } },
-    { player_id: 2, participation: "unknown", counts: {} },
-    { player_id: 3, participation: "dnp", counts: {} },
-  ])]);
+it("uses only played sets for per-set counts without suppressing them when another set is unknown", () => {
+  const report = summarizePlayerReport([
+    match(1, [
+      { player_id: 1, participation: "played", counts: { is_k: 3 } },
+      { player_id: 1, participation: "dnp", counts: {} },
+      { player_id: 2, participation: "played", counts: { is_k: 1 } },
+      { player_id: 2, participation: "played", counts: {} },
+      { player_id: 3, participation: "dnp", counts: {} },
+      { player_id: 4, participation: "played", counts: {} },
+    ]),
+    match(2, [
+      { player_id: 1, participation: "unknown", counts: {} },
+      { player_id: 2, participation: "unknown", counts: { is_k: 4 } },
+      { player_id: 3, participation: "unknown", counts: {} },
+    ]),
+  ]);
   expect(reportValue(report.totals.get(1), kills, "per_set")).toBe(3);
-  expect(reportValue(report.totals.get(2), kills, "total")).toBe(1);
-  expect(reportValue(report.totals.get(2), kills, "per_set")).toBeNull();
-  expect(reportValue(report.totals.get(3), kills, "total")).toBeNull();
-  expect(peerReference(report.totals, 1, kills, "per_set", "median")).toBeNull();
+  expect(reportValue(report.totals.get(2), kills, "total")).toBe(5);
+  expect(reportValue(report.totals.get(2), kills, "per_set")).toBe(0.5);
+  expect(reportValue(report.totals.get(3), kills, "per_set")).toBeNull();
+  expect(reportValue(report.totals.get(4), kills, "per_set")).toBe(0);
+  expect(peerReference(report.totals, 1, kills, "per_set", "median")).toBe(0.25);
 });

@@ -61,7 +61,7 @@ Let IS, OOS, U be row sums of the attack matrix; A=IS+OOS+U; K=is_k+oos_k+unk_k;
 | Dig % | dig_success/D | % |
 | Blocking % | Bpos/(Bpos+block_error) | % |
 | Player points | K+ace+block_kill | integer |
-| Counts per set played | selected count / known played sets | 2 decimals; withhold if participation uncertain in scope |
+| Counts per set played | selected count summed over confirmed played sets / confirmed played sets | Up to 2 decimals; undefined when no sets are marked played |
 
 Zero denominator = null internally, en dash displayed, blank numeric cell in export (explain in Stat Key). Never produce NaN/infinity/0 as substitute. A known zero numerator with positive denominator is zero. Round only for display; use raw counts across aggregations. Do not average individual or set averages; recompute team totals from summed counts.
 

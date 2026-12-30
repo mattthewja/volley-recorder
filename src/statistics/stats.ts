@@ -78,7 +78,6 @@ export function sumCounts(rows: readonly Counts[]): Counts {
 }
 
 export function countsPerSet(count: number, participation: readonly Participation[]) {
-  if (participation.includes("unknown")) return null;
   return ratio(count, participation.filter((state) => state === "played").length);
 }
 

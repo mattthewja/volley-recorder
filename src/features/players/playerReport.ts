@@ -60,15 +60,27 @@ export const reportCategories = [
   })),
 ];
 
-type Totals = {
+type CountSummary = {
   counts: Counts;
   metrics: ReturnType<typeof playerMetrics>;
+};
+
+type Totals = CountSummary & {
+  played: CountSummary;
   participation: ReportObservation["participation"][];
 };
 
-export function summarizeObservations(observations: ReportObservation[]): Totals {
+function summarizeCounts(observations: ReportObservation[]): CountSummary {
   const counts = sumCounts(observations.map(({ counts }) => counts));
-  return { counts, metrics: playerMetrics(counts), participation: observations.map(({ participation }) => participation) };
+  return { counts, metrics: playerMetrics(counts) };
+}
+
+export function summarizeObservations(observations: ReportObservation[]): Totals {
+  return {
+    ...summarizeCounts(observations),
+    played: summarizeCounts(observations.filter(({ participation }) => participation === "played")),
+    participation: observations.map(({ participation }) => participation),
+  };
 }
 
 function byPlayer(observations: ReportObservation[]) {
@@ -112,7 +124,8 @@ export function filterReport(matches: ReportMatch[], setOutcome: SetOutcome | "a
 export function reportValue(totals: Totals | undefined, metric: ReportMetric, mode: CountMode): number | null {
   if (!totals?.participation.includes("played")) return null;
   if (metric.unit !== "counts") return totals.metrics[metric.id as Metric];
-  const count = totals.metrics[metric.id as Metric] ?? totals.counts[metric.id as Counter] ?? 0;
+  const { counts, metrics } = mode === "per_set" ? totals.played : totals;
+  const count = metrics[metric.id as Metric] ?? counts[metric.id as Counter] ?? 0;
   return mode === "per_set" ? countsPerSet(count, totals.participation) : count;
 }
 
