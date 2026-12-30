@@ -2,7 +2,7 @@ use std::path::Path;
 
 use rusqlite::{
     backup::{Backup, StepResult},
-    Connection, OpenFlags,
+    Connection, OpenFlags, OptionalExtension,
 };
 use serde::Serialize;
 use tempfile::NamedTempFile;
@@ -52,6 +52,9 @@ impl Store {
         let file = NamedTempFile::new_in(folder)?;
         let mut target = Connection::open(file.path())?;
         snapshot(&self.0, &mut target)?;
+        clear_preferences(&target)?;
+        // Rebuild the file so deleted preference values aren't left in unused pages.
+        target.execute_batch("VACUUM;")?;
         drop(target);
         file.as_file().sync_all()?;
         file.persist_noclobber(path).map_err(|error| {
@@ -80,6 +83,7 @@ impl Store {
         if integrity != "ok" || database.prepare("PRAGMA foreign_key_check")?.exists([])? {
             return Err("This backup failed the database integrity check.".into());
         }
+        clear_preferences(&database)?;
         let staged = Store(database, Default::default());
         let overview = staged.overview()?;
         let summary = BackupSummary {
@@ -102,10 +106,42 @@ impl Store {
         ))
     }
 
-    pub fn restore_backup(&mut self, staged: &PreparedRestore) -> Result<Overview> {
+    pub fn restore_backup(&mut self, staged: &mut PreparedRestore) -> Result<Overview> {
+        let local = self.0.transaction()?;
+        let preferences: Option<String> = local
+            .query_row("SELECT value FROM preferences", [], |row| row.get(0))
+            .optional()?;
+        let shortcuts = local
+            .prepare("SELECT counter, key FROM shortcuts")?
+            .query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        local.commit()?;
+
+        // Keep destination preferences in the same atomic replacement as the restored data.
+        let target = staged.store.0.transaction()?;
+        clear_preferences(&target)?;
+        if let Some(preferences) = preferences {
+            target.execute(
+                "INSERT INTO preferences (singleton, value) VALUES (1, ?)",
+                [preferences],
+            )?;
+        }
+        for (counter, key) in shortcuts {
+            target.execute(
+                "INSERT INTO shortcuts (counter, key) VALUES (?, ?)",
+                [counter, key],
+            )?;
+        }
+        target.commit()?;
         let overview = staged.store.overview()?;
         snapshot(&staged.store.0, &mut self.0)?;
         self.1.clear();
         Ok(overview)
     }
+}
+
+fn clear_preferences(database: &Connection) -> rusqlite::Result<()> {
+    database.execute_batch("DELETE FROM preferences; DELETE FROM shortcuts;")
 }

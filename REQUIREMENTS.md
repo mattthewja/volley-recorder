@@ -35,7 +35,7 @@ Implement STATISTICAL_SPECIFICATION.md, including nine attack counters (combined
 
 ## F5 — Exports and recovery (R1, R5)
 - XLSX snapshots for selected matches, selected match groups, selected seasons, or all recorded data. Include each qualifying record once. Consolidated, filterable sheets preserve raw and derived info, score/rotation (if known), notes, participation, hierarchy identifiers and statistical definition/version. Values, not external recalculating workbook formulas.
-- Manual full-database backup and restore, distinct from report export; restore validates file and explicitly confirms replacement. Preserve complete application state.
+- Manual backup and restore of all saved volleyball data, distinct from report export. Validate the file and explicitly confirm replacement. Exclude local preferences and shortcuts from backups and preserve them on restore.
 - Source workbooks are references only; never overwrite or require Excel installed.
 
 ## NFR

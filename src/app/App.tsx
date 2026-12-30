@@ -15,6 +15,7 @@ import type { OpenSetRecording } from "../model/recording";
 import type { Preferences } from "../model/preferences";
 import { useTask } from "./useTask";
 import { ActionDialog } from "../ui/ActionDialog";
+import { Toast, useToast } from "../ui/Toast";
 import { CourtMark, ViewIcon } from "../ui/VisualIdentity";
 import { prepareFeedback } from "../ui/feedback";
 
@@ -32,7 +33,7 @@ export function App() {
   const [rolesFrom, setRolesFrom] = useState<"players" | "settings">("players");
   const [rolesDialog, setRolesDialog] = useState<RoleCatalog>();
   const [settingsDirty, setSettingsDirty] = useState(false);
-  const [restoreNotice, setRestoreNotice] = useState(false);
+  const toast = useToast();
   const [preferencesDraft, setPreferencesDraft] = useState<Preferences>();
   const [pendingScreen, setPendingScreen] = useState<WorkspacePage>();
   const [detail, setDetail] = useState<DetailPage>();
@@ -41,7 +42,6 @@ export function App() {
   const activePage = screen === "roles" ? rolesFrom : screen;
 
   function navigate(page: WorkspacePage) {
-    setRestoreNotice(false);
     if (activePage === "settings" && page !== "settings" && settingsDirty) {
       setPendingScreen(page);
       return;
@@ -110,18 +110,24 @@ export function App() {
     return saved;
   }
 
-  async function saveRoleChange(save: () => Promise<void>) {
+  async function saveWithFeedback(save: () => Promise<void>) {
     let failure: string | null = "The workspace is busy. Try again.";
     await run(async () => {
       try {
         await save();
-        await load();
         failure = null;
       } catch (error) {
         failure = String(error);
       }
     });
     return failure;
+  }
+
+  function saveRoleChange(save: () => Promise<void>) {
+    return saveWithFeedback(async () => {
+      await save();
+      await load();
+    });
   }
 
   async function removeRecord(removal: RecordRemoval) {
@@ -174,7 +180,7 @@ export function App() {
   );
   return <main>
     {busy && <p role="status">Working…</p>}
-    {restoreNotice && <p role="status">Database restored.</p>}
+    <Toast {...toast} />
     {error && <p className="error" role="alert">{error}</p>}
     {detail?.kind === "season" && detailSeason && <SeasonEditor season={detailSeason} busy={busy}
       onSave={changeDirectory} onCancel={() => openDetail()} />}
@@ -222,30 +228,20 @@ export function App() {
            setPreferencesDraft(undefined);
            setSettingsDirty(false);
            setScreen("matches");
-           setRestoreNotice(true);
+           toast.notify("Database restored.");
            setData(restored);
          }}
         draft={preferencesDraft ?? data.preferences} onPreview={setPreferencesDraft}
         onRoles={() => openRoles("settings")} onDirtyChange={setSettingsDirty}
-        onPreferences={async (next) => {
-          let saved = false;
-          await run(async () => {
+         onPreferences={(next) => saveWithFeedback(async () => {
             await desktop.savePreferences(next);
             setData((current) => current && { ...current, preferences: next });
             setPreferencesDraft(undefined);
-            saved = true;
-          });
-          return saved;
-        }}
-        onShortcuts={async (shortcuts) => {
-          let saved = false;
-          await run(async () => {
+         })}
+         onShortcuts={(shortcuts) => saveWithFeedback(async () => {
             await desktop.saveShortcuts(shortcuts);
             setData((current) => current && { ...current, shortcuts });
-            saved = true;
-          });
-          return saved;
-        }} /></div>}
+         })} /></div>}
        {screen === "roles" && <PlayerRoles roles={data.roles} teamRoles={data.team_roles} busy={busy}
          onChange={(change) => saveRoleChange(() => desktop.changeRole(change))}
          onTeamRoleChange={(change) => saveRoleChange(() => desktop.changeTeamRole(change))}

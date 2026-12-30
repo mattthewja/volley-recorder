@@ -445,12 +445,19 @@ Filters and grouped tables, derived metrics, basic comparison/trend/rotation cha
 **Database backup verification (#8):** Windows native Save/Open dialogs and
 the restore confirmation were exercised against an isolated Spring 2027
 database. A corrupt file and a cancelled restore left the live data
-unchanged. Confirmed restore recovered settings and Match Review data
-after restart. Rust tests cover an active WAL database, a busy restore,
-incompatible schema, and preserving the validated snapshot if the selected
-file changes before confirmation.
+unchanged. On the updated preview, confirmed restore recovered Match Review
+data and kept local preferences and shortcuts after restart. Rust tests
+also cover backups that contain old settings, an active WAL database, a
+busy restore, incompatible schema, and changes to the selected file after
+validation.
 
-**Gate:** independently recompute fixtures and compare report/export; open workbook in Excel-compatible reader; ensure data exported as numeric values/percentages, definitions, notes and all raw context bins. Back up, modify, restore and verify all data/settings. Reject corrupted/incompatible restore; previous DB stays usable.
+**Settings feedback verification (#45, #46):** the Windows preview
+confirmed that cancelling a shortcut reset keeps both saved bindings and
+draft edits. Confirmed reset and preference saves show toasts. Duplicate
+position and team-role names show one error inside the open editor without
+clearing the draft.
+
+**Gate:** independently recompute fixtures and compare report/export; open workbook in Excel-compatible reader; ensure data exported as numeric values/percentages, definitions, notes and all raw context bins. Back up, modify, and restore all volleyball data while preserving local preferences and shortcuts. Reject corrupted/incompatible restore; previous DB stays usable.
 
 ## M5 — Release preparation
 Resolve end-user validation items (or document accepted provisional behavior explicitly), polish high-impact issues, package Windows and macOS, test installer/launch/recording/restart/export/restore offline. Document signing/notarization and distribution status. Verify no data loss when upgrading.
@@ -478,7 +485,7 @@ Resolve end-user validation items (or document accepted provisional behavior exp
 | T16 | Filters + chart missing/zero | Correct slice; null gaps; team rotation unaffected by irrelevant player filters |
 | T17 | Selected matches, groups, seasons, and all data | Complete filterable numeric snapshots without duplicate records, definition/version, notes/participation; no formulas; report matches UI |
 | T18 | Export strings beginning = | Stored as literal text |
-| T19 | Backup/restore with data plus settings | Full consistent restoration; invalid/incompatible file safe rejection; confirmation |
+| T19 | Backup/restore volleyball data | Data is restored; local preferences and shortcuts are retained; invalid/incompatible files are safely rejected; confirmation is required |
 | T20 | Crash/restart and migration | All committed changes recovered, no partial operations, historical data maintained |
 | T21 | Keyboard collision and text focus | Custom mapping conflict reported; text entry not recorded actions; native undo works |
 | T22 | Windows/macOS light/dark laptop smoke | All operations accessible and readable, native save dialogs and shortcuts work |

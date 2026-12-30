@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Toast, useToast } from "./Toast";
 
-export function ActionDialog({ title, submitLabel, disabled, className, children, onSave, onClose }: {
+export function ActionDialog({ title, submitLabel, disabled, className, toastErrors, children, onSave, onClose }: {
   title: string;
   submitLabel: string;
   disabled?: boolean;
   className?: string;
+  toastErrors?: boolean;
   children: ReactNode;
   onSave: (fields: FormData) => Promise<string | null>;
   onClose: () => void;
@@ -14,11 +16,17 @@ export function ActionDialog({ title, submitLabel, disabled, className, children
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const toast = useToast();
   useEffect(() => { modal.current?.showModal(); }, []);
 
   function close() {
     modal.current?.close();
     onClose();
+  }
+
+  function showError(message: string) {
+    if (toastErrors) toast.notify(message, "error");
+    else setError(message);
   }
 
   return <dialog className={className} ref={modal} aria-labelledby={titleId} onCancel={(event) => {
@@ -27,6 +35,7 @@ export function ActionDialog({ title, submitLabel, disabled, className, children
   }}>
     <h2 id={titleId}>{title}</h2>
     {error && <p role="alert" className="error">{error}</p>}
+    {toastErrors && <Toast {...toast} />}
     <form onSubmit={async (event) => {
       event.preventDefault();
       if (pending.current || disabled) return;
@@ -34,12 +43,13 @@ export function ActionDialog({ title, submitLabel, disabled, className, children
       pending.current = true;
       setSaving(true);
       setError("");
+      toast.dismiss();
       try {
         const failure = await onSave(fields);
-        if (failure) setError(failure);
+        if (failure) showError(failure);
         else close();
       } catch (failure) {
-        setError(String(failure).replace(/^Error: /, ""));
+        showError(String(failure).replace(/^Error: /, ""));
       } finally {
         pending.current = false;
         setSaving(false);

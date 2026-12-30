@@ -52,7 +52,9 @@ IDs link records, never display name or row index. Snapshot relevant roster/posi
   without overwriting existing files. Restore validates a private snapshot's
   schema and integrity before confirmation, then uses SQLite's backup
   transaction to replace the active database in one commit. Session Undo/Redo
-  is cleared after restore. Backups contain complete saved data and settings.
+  is cleared after restore. Backups contain saved volleyball data and catalogs.
+  Preference and shortcut rows are removed before publication, and restore
+  carries forward the receiving database's saved preferences and shortcuts.
 - File IO uses explicit user-chosen destination; XLSX snapshot data, not formula expressions. Treat user text as text (including leading =/+/-/@), avoid formula injection. No source workbook mutations.
 - Migrations transactional where supported; test from prior supported schema; reject unsupported newer backups rather than corrupt them.
 

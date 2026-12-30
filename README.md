@@ -33,9 +33,12 @@ are outside this trial. Use the
 ## Back up and restore your data
 
 In builds with **Settings → Database backup**, use **Save backup…** to save
-all recordings, rosters, history, and settings to a new `.sqlite3` file.
+all volleyball data, including recordings, rosters, catalogs, and history, to a
+new `.sqlite3` file. Backups exclude appearance, audio, animation, interface
+size, and shortcuts.
 Use **Restore from backup…** to review a validated file before replacing
-the current database. Save a separate backup first if you need to keep newer
+current volleyball data. Restore keeps your saved preferences and shortcuts.
+Save a separate backup first if you need to keep newer
 changes. Close other windows using that database before restoring.
 Restore currently accepts files that match the app's current database schema.
 A database backup is for recovery; it is not an Excel report.

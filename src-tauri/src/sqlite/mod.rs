@@ -1093,7 +1093,7 @@ mod tests {
     }
 
     #[test]
-    fn restores_the_confirmed_backup_snapshot_with_recordings_and_settings() {
+    fn restores_recordings_from_the_confirmed_snapshot_and_keeps_local_settings() {
         let folder = tempfile::tempdir().unwrap();
         let active = folder.path().join("active.sqlite3");
         let backup = folder.path().join("backup.sqlite3");
@@ -1127,30 +1127,53 @@ mod tests {
                 .unwrap(),
             )
             .unwrap();
-        let expected = serde_json::to_value(store.overview().unwrap()).unwrap();
+        store
+            .save_shortcuts(BTreeMap::from([("ace".into(), "8".into())]))
+            .unwrap();
+        let mut expected = serde_json::to_value(store.overview().unwrap()).unwrap();
         let review = serde_json::to_value(store.review_match(match_id).unwrap()).unwrap();
         store.save_backup(&backup).unwrap();
+        let mut other = Store::open(&backup).unwrap();
+        for table in ["preferences", "shortcuts"] {
+            assert!(!other
+                .0
+                .prepare(&format!("SELECT 1 FROM {table}"))
+                .unwrap()
+                .exists([])
+                .unwrap());
+        }
         assert!(store.save_backup(&backup).is_err());
         assert!(store.save_backup(&active).is_err());
 
+        // Older test backups may include settings; ignore those rows on restore.
+        other
+            .save_preferences(store.overview().unwrap().preferences)
+            .unwrap();
+        other
+            .save_shortcuts(BTreeMap::from([("ace".into(), "8".into())]))
+            .unwrap();
         action(&mut store, set, player, "is_k");
         store.save_preferences(Preferences::default()).unwrap();
+        store
+            .save_shortcuts(BTreeMap::from([("ace".into(), "9".into())]))
+            .unwrap();
         let before_restore = serde_json::to_value(store.overview().unwrap()).unwrap();
+        expected["preferences"] = before_restore["preferences"].clone();
+        expected["shortcuts"] = before_restore["shortcuts"].clone();
         let (cancelled, _) = Store::prepare_restore(&backup).unwrap();
         drop(cancelled);
         assert_eq!(
             serde_json::to_value(store.overview().unwrap()).unwrap(),
             before_restore
         );
-        let (staged, summary) = Store::prepare_restore(&backup).unwrap();
+        let (mut staged, summary) = Store::prepare_restore(&backup).unwrap();
         assert_eq!(serde_json::to_value(summary).unwrap()["matches"], 1);
 
         // The confirmed snapshot does not follow changes to the original file.
-        let mut other = Store::open(&backup).unwrap();
-        other.save_preferences(Preferences::default()).unwrap();
+        action(&mut other, set, player, "is_k");
         drop(other);
         assert_eq!(
-            serde_json::to_value(store.restore_backup(&staged).unwrap()).unwrap(),
+            serde_json::to_value(store.restore_backup(&mut staged).unwrap()).unwrap(),
             expected
         );
         drop(store);
@@ -1184,20 +1207,20 @@ mod tests {
         assert!(Store::prepare_restore(&incompatible).is_err());
 
         store.save_backup(&backup).unwrap();
-        let (staged, _) = Store::prepare_restore(&backup).unwrap();
+        let (mut staged, _) = Store::prepare_restore(&backup).unwrap();
         action(&mut store, set, player, "ace");
         store.0.busy_timeout(Duration::ZERO).unwrap();
         let mut blocking = Connection::open(&active).unwrap();
         let lock = blocking
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .unwrap();
-        assert!(store.restore_backup(&staged).is_err());
+        assert!(store.restore_backup(&mut staged).is_err());
         drop(lock);
         assert_eq!(
             store.recording(set).unwrap().players[0].stats.count("ace"),
             1
         );
-        store.restore_backup(&staged).unwrap();
+        store.restore_backup(&mut staged).unwrap();
         assert_eq!(
             store.recording(set).unwrap().players[0].stats.count("ace"),
             0

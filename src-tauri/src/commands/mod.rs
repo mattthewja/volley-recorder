@@ -91,7 +91,7 @@ pub async fn restore_backup(
         .0
         .lock()
         .map_err(|_| "Restore unavailable. Restart Volley Recorder.")?;
-    let prepared = staged.as_ref().ok_or("Choose a backup before restoring.")?;
+    let prepared = staged.as_mut().ok_or("Choose a backup before restoring.")?;
     let overview = with_store(db, |store| store.restore_backup(prepared))?;
     *staged = None;
     Ok(overview)

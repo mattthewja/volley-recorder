@@ -6,20 +6,21 @@ import { playFeedback, prepareFeedback } from "../../ui/feedback";
 import { ShortcutSettings } from "./ShortcutSettings";
 import { DatabaseSettings } from "./DatabaseSettings";
 import type { RunTask } from "../../app/useTask";
+import { Toast, useToast } from "../../ui/Toast";
 
 export function Settings({ data, busy, draft, onPreview, onPreferences, onShortcuts, onRoles, onDirtyChange, run, onRestored }: {
   data: Overview;
   busy: boolean;
   draft: Preferences;
   onPreview: (draft: Preferences) => void;
-  onPreferences: (preferences: Preferences) => Promise<boolean>;
-  onShortcuts: (shortcuts: Shortcuts) => Promise<boolean>;
+  onPreferences: (preferences: Preferences) => Promise<string | null>;
+  onShortcuts: (shortcuts: Shortcuts) => Promise<string | null>;
   onRoles: () => void;
   onDirtyChange: (dirty: boolean) => void;
   run: RunTask;
   onRestored: (data: Overview) => void;
 }) {
-  const [saved, setSaved] = useState(false);
+  const toast = useToast();
   const [section, setSection] = useState<"graphics" | "shortcuts" | "database">("graphics");
   const [shortcutsDirty, setShortcutsDirty] = useState(false);
   const current = data.preferences;
@@ -28,7 +29,6 @@ export function Settings({ data, busy, draft, onPreview, onPreferences, onShortc
   useEffect(() => onDirtyChange(preferencesDirty || shortcutsDirty), [onDirtyChange, preferencesDirty, shortcutsDirty]);
 
   function update(change: Partial<Preferences>) {
-    setSaved(false);
     onPreview({ ...draft, ...change });
   }
 
@@ -56,7 +56,10 @@ export function Settings({ data, busy, draft, onPreview, onPreferences, onShortc
           <h3 id="graphics-heading">Graphics &amp; audio</h3>
           <form className="preferences-form" onSubmit={async (event) => {
             event.preventDefault();
-            if (preferencesDirty && !busy) setSaved(await onPreferences(draft));
+            if (preferencesDirty && !busy) {
+              const failure = await onPreferences(draft);
+              toast.notify(failure ?? "Preferences saved.", failure ? "error" : "success");
+            }
           }}>
             <div className="toolbar">
               <label>Theme <select value={draft.theme} disabled={busy} onChange={(event) => {
@@ -82,16 +85,17 @@ export function Settings({ data, busy, draft, onPreview, onPreferences, onShortc
               }} />Play feedback sounds</label>
             <div className="toolbar">
               <button className="primary" disabled={busy || !preferencesDirty}>Save preferences</button>
-              {preferencesDirty && <span>Previewing unsaved changes</span>}
-              {saved && <span role="status">Preferences saved</span>}
+              {preferencesDirty && <span>Unsaved changes</span>}
             </div>
           </form>
         </section>
         <div hidden={section !== "shortcuts"}>
-          <ShortcutSettings saved={data.shortcuts} busy={busy} onSave={onShortcuts} onDirtyChange={setShortcutsDirty} />
+          <ShortcutSettings saved={data.shortcuts} busy={busy} onSave={onShortcuts} onDirtyChange={setShortcutsDirty} notify={toast.notify} />
         </div>
-        <div hidden={section !== "database"}><DatabaseSettings busy={busy} run={run} onRestored={onRestored} /></div>
+        <div hidden={section !== "database"}><DatabaseSettings busy={busy} run={run} onRestored={onRestored}
+          unsavedSettings={preferencesDirty || shortcutsDirty} notify={toast.notify} /></div>
       </div>
     </div>
+    <Toast {...toast} />
   </section>;
 }
