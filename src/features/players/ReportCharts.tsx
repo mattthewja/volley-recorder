@@ -1,10 +1,10 @@
-import { formatReportValue, performanceScale, referenceBand, type RecordedRange, type ReportMetric } from "./playerReport";
+import { formatReportValue, performanceScale, referenceBand, type PlayerReference, type RecordedRange, type ReportMetric } from "./playerReport";
 
 export type ChartPlayer = { id: number; label: string; color: string };
 export type ChartMetric = {
   metric: ReportMetric;
   series: { player: ChartPlayer; value: number | null; volume: string | null }[];
-  reference: number | null;
+  reference: PlayerReference | null;
   range: RecordedRange | null;
 };
 
@@ -38,14 +38,18 @@ export function MetricBars({ rows, compare, referenceLabel, perSet }: {
         <h3>{unit === "counts" && perSet ? "Counts per played set" : unitLabels[unit]}</h3>
         <dl className="chart-measures">
           {group.map(({ metric, series, reference, range }) => {
-            const position = (value: number) => !range || range.min === range.max ? 50 :
-              100 * Math.max(0, Math.min(1, (value - range.min) / (range.max - range.min)));
-            const band = reference === null ? null : referenceBand(reference);
+            const referenceValue = reference?.value ?? null;
+            const chartRange = range && referenceValue !== null ? {
+              min: Math.min(range.min, referenceValue), max: Math.max(range.max, referenceValue),
+            } : range;
+            const position = (value: number) => !chartRange || chartRange.min === chartRange.max ? 50 :
+              100 * Math.max(0, Math.min(1, (value - chartRange.min) / (chartRange.max - chartRange.min)));
+            const band = referenceValue === null ? null : referenceBand(referenceValue);
             return <div key={metric.id}>
             <dt>{metric.label}</dt>
             {series.map(({ player, value, volume }) => {
-              const performance = !compare && value !== null && reference !== null && range ?
-                performanceScale(metric, value, reference, range) : null;
+              const performance = !compare && value !== null && referenceValue !== null && range ?
+                performanceScale(metric, value, referenceValue, range) : null;
               const color = compare && series.length > 1 ? player.color : performance?.color ?? "var(--accent)";
               const end = value === null ? 0 : position(value);
               return <dd className="chart-measure" key={compare ? player.id : "featured"}>
@@ -62,18 +66,19 @@ export function MetricBars({ rows, compare, referenceLabel, perSet }: {
                   {band && <span className="chart-band" style={{
                     left: `${position(band.min)}%`, width: `${position(band.max) - position(band.min)}%`,
                   }} />}
-                  {reference !== null && <span className="chart-reference" style={{ left: `${position(reference)}%` }} />}
+                  {referenceValue !== null && <span className="chart-reference" style={{ left: `${position(referenceValue)}%` }} />}
                 </div>}
               </dd>;
             })}
-            {range && <dd className="chart-range">
-              <small>Low {formatReportValue(metric, range.min)}</small>
-              <small>High {formatReportValue(metric, range.max)}</small>
+            {chartRange && <dd className="chart-range">
+              <small>Low {formatReportValue(metric, chartRange.min)}</small>
+              <small>High {formatReportValue(metric, chartRange.max)}</small>
             </dd>}
-            {reference !== null && band && <dd className="reference-value"
+            {reference && referenceValue !== null && band && <dd className="reference-value"
               title={`Reference band: ${formatReportValue(metric, band.min)} to ${formatReportValue(metric, band.max)}`}>
-              {referenceLabel}: {formatReportValue(metric, reference)} · ±25% band
+              {referenceLabel}: {formatReportValue(metric, referenceValue)} · {reference.count} {reference.count === 1 ? "player" : "players"} · ±25% band
             </dd>}
+            {reference?.count === 0 && <dd className="reference-value">No eligible reference players</dd>}
           </div>;
           })}
         </dl>

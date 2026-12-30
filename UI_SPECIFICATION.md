@@ -106,7 +106,7 @@ player summary. Its category charts and match trend share a reporting scope
 with the separate **Player comparison** page. Show reference values as
 dashed marks in a ±25% band on each metric's observed range. Player Summary
 uses other players as its reference. Player Comparison offers **Mean**,
-**Median**, or **None** and uses one benchmark per metric from all eligible
+**Median**, or **None** and uses one benchmark per metric from eligible
 players in the filtered report, regardless of who is displayed. Show a
 player's profile preferred-position badge next to their name when set.
 Use directional red-to-green performance feedback in the single-player
@@ -121,6 +121,14 @@ roster. Search and filters change which rows are visible; they do not
 discard selections. Show matching and selected counts and provide an
 explicit action to replace the draft with all matching players. Apply
 commits the draft; Cancel keeps the existing selection.
+
+Place **Reference** beside **Players to compare**, with a separate dialog
+and draft. The default is all eligible players in scope (excluding the
+featured player in Player Summary). Let operators narrow the reference by
+season volleyball position and team role or choose individuals using the
+same player table. Show the cohort, reference value, and contributor count
+per statistic; show when no eligible value exists. A benchmark outside the
+otherwise observed range should extend the labeled chart scale.
 
 The season roster switches between membership details and a sortable
 statistics table. Search names and exact season jersey numbers, and combine

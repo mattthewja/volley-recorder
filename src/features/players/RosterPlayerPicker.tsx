@@ -48,6 +48,7 @@ export function RosterPlayerPicker({ players, memberships, seasons, roles, initi
     label: `${player.name}${nameCounts.get(player.name)! > 1 ? ` · Player ${player.id}` : ""}`,
   })).sort((a, b) => a.player.name.localeCompare(b.player.name) || a.player.id - b.player.id);
   const visible = filterSeasonRoster(rows, filters);
+  const selectedIds = new Set(selected);
   const positionColors = new Map(roles.map(({ name, color }) => [searchText(name), color]));
 
   return <>
@@ -63,7 +64,9 @@ export function RosterPlayerPicker({ players, memberships, seasons, roles, initi
     <div className="toolbar player-filters" role="group" aria-label="Player picker filters">
       <label className="inline player-search">{rosterId === "all" ? "Search names" : "Search names or jerseys"}
         <input type="search" autoFocus={autoFocus} value={filters.search} onChange={(event) =>
-          setFilters({ ...filters, search: event.target.value })} />
+          setFilters({ ...filters, search: event.target.value })} onKeyDown={(event) => {
+          if (event.key === "Enter") event.preventDefault();
+        }} />
       </label>
       {rosterId !== "all" && rosterFilterFields.filter(({ field }) => field !== "year").map((filter) => {
         const choices = filters.selected[filter.field] ?? [];
@@ -88,7 +91,7 @@ export function RosterPlayerPicker({ players, memberships, seasons, roles, initi
         </tr></thead>
         <tbody>
           {visible.map(({ player, details, label }) => <tr key={player.id}>
-            <td><input type="checkbox" aria-label={`Select ${label}`} checked={selected.includes(player.id)}
+            <td><input type="checkbox" aria-label={`Select ${label}`} checked={selectedIds.has(player.id)}
               onChange={(event) => onChange(event.target.checked ? [...selected, player.id] : selected.filter((id) => id !== player.id))} /></td>
             <th scope="row">{label}{player.archived && <small> · Archived</small>}</th>
             {rosterId !== "all" && <>
