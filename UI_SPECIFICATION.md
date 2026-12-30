@@ -114,8 +114,15 @@ report and distinct player colors when comparing players. Display attempt
 volume with rates, matches and sets played out of the report totals, and
 gaps in trends.
 
-Place **Players to compare** at the right of the report controls and wrap it
-to the next line as needed. The dialog lists players in a scrollable table,
+Group the Player Comparison scope, outcome filters, count display, and
+statistic categories in one bordered panel. Put **Players to compare** and
+**Reference** at the right of the controls and let them wrap as needed.
+Give the category buttons their own row. Below the panel, show selected
+players in a responsive grid of equal-width cards with name, preferred
+position when set, chart color swatch, and matches and sets played. Keep a
+single card compact and show the statistic charts below the cards.
+
+The Players to compare dialog lists players in a scrollable table,
 with season jersey, volleyball position, and team role when browsing a
 roster. Search and filters change which rows are visible; they do not
 discard selections. Show matching and selected counts and provide an

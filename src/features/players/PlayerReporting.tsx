@@ -48,27 +48,29 @@ export function PlayerReporting({ player, players, roles, memberships, matches, 
   [report, reportMatches, reference, memberships, seasonByMatch]);
 
   return <section className="player-report" aria-labelledby="player-report-heading">
-    <h2 id="player-report-heading">{compare ? "Compare statistics" : "Player statistics"}</h2>
-    <ReportControls selection={selection} season={season} seasons={seasons} onChange={setSelection}>
-      <div className="toolbar comparison-controls">
-        {compare && <button type="button" aria-haspopup="dialog" onClick={() => setPicker("players")}>
-          Players to compare · {comparison.length}
-        </button>}
-        <button type="button" aria-haspopup="dialog" onClick={() => setPicker("reference")}>
-          Reference · {{ mean: "Mean", median: "Median", none: "None" }[reference.mode]}
-        </button>
-      </div>
-    </ReportControls>
+    <div className={compare ? "panel comparison-panel" : undefined}>
+      <h2 id="player-report-heading">{compare ? "Compare statistics" : "Player statistics"}</h2>
+      <ReportControls selection={selection} season={season} seasons={seasons} onChange={setSelection}>
+        <div className="toolbar comparison-controls">
+          {compare && <button type="button" aria-haspopup="dialog" onClick={() => setPicker("players")}>
+            Players to compare · {comparison.length}
+          </button>}
+          <button type="button" aria-haspopup="dialog" onClick={() => setPicker("reference")}>
+            Reference · {{ mean: "Mean", median: "Median", none: "None" }[reference.mode]}
+          </button>
+        </div>
+      </ReportControls>
+      {reference.mode !== "none" && <p className="reference-value">
+        Reference players: {reference.peers.kind === "all" && !compare ? "All other eligible players" :
+          referencePeerLabel(reference.peers, scopeMemberships)}
+      </p>}
+    </div>
     {compare && picker === "players" && <ComparisonPlayersDialog players={players} roles={roles} memberships={memberships}
       seasons={seasons} initialSeasonId={season?.id} selected={comparison}
       onApply={setComparison} onClose={() => setPicker(undefined)} />}
     {picker === "reference" && <ReferenceDialog players={players} roles={roles} memberships={scopeMemberships}
       seasons={scopeSeasons} initialSeasonId={season?.id} reference={reference}
       onApply={setReference} onClose={() => setPicker(undefined)} />}
-    {reference.mode !== "none" && <p className="reference-value">
-      Reference players: {reference.peers.kind === "all" && !compare ? "All other eligible players" :
-        referencePeerLabel(reference.peers, scopeMemberships)}
-    </p>}
     {error ? <div>
       <p className="error" role="alert">{error}</p>
       <button onClick={reload}>Retry</button>
@@ -143,15 +145,18 @@ function Comparison({ players, report, metrics, mode, reference, referenceLabel,
   });
   return <>
     {shown.length ? <>
-      <div className="comparison-participation">
-        {shown.map(({ id, label, preferredPosition, positionColor }) => <section key={id}>
-          <div className="comparison-player-heading">
-            <h3>{label}</h3>
-            {preferredPosition && <PositionBadge position={preferredPosition} color={positionColor} />}
-          </div>
-          <ParticipationSummary report={report} playerId={id} />
-        </section>)}
-      </div>
+      <section className="comparison-players" aria-labelledby="comparison-players-heading">
+        <h3 id="comparison-players-heading">Selected players</h3>
+        <ul className="comparison-participation">
+          {shown.map(({ id, label, color, preferredPosition, positionColor }) => <li className="comparison-player-card" key={id}>
+            <div className="comparison-player-heading">
+              <h4><span className="player-swatch" style={{ backgroundColor: color }} aria-hidden="true" />{label}</h4>
+              {preferredPosition && <PositionBadge position={preferredPosition} color={positionColor} />}
+            </div>
+            <ParticipationSummary report={report} playerId={id} />
+          </li>)}
+        </ul>
+      </section>
       <MetricBars compare perSet={mode === "per_set"} referenceLabel={referenceLabel}
         rows={metrics.map((metric) => ({
           metric,

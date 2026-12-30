@@ -50,11 +50,11 @@ export function MetricBars({ rows, compare, referenceLabel, perSet }: {
             {series.map(({ player, value, volume }) => {
               const performance = !compare && value !== null && referenceValue !== null && range ?
                 performanceScale(metric, value, referenceValue, range) : null;
-              const color = compare && series.length > 1 ? player.color : performance?.color ?? "var(--accent)";
+              const color = compare ? player.color : performance?.color ?? "var(--accent)";
               const end = value === null ? 0 : position(value);
               return <dd className="chart-measure" key={compare ? player.id : "featured"}>
                 <div className="chart-value">
-                  {compare && <span>{series.length > 1 && <span className="player-swatch" style={{ background: color }} />}{player.label} </span>}
+                  {compare && <span><span className="player-swatch" style={{ backgroundColor: color }} aria-hidden="true" />{player.label}</span>}
                   <strong>{formatReportValue(metric, value)}</strong>
                   {volume && <small> · {volume}</small>}
                   {performance && <small> · {performance.label}</small>}

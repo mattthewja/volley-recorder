@@ -568,6 +568,9 @@ dialog label.inline { white-space: normal; }
 
 .report-controls, .report-options { margin-block: 0.7rem; }
 .comparison-controls { margin-inline-start: auto; max-inline-size: 100%; }
+.comparison-panel { display: grid; gap: 0.68rem; margin-block-end: 0.85rem; }
+.comparison-panel :is(.report-controls, .report-options) { margin: 0; }
+.comparison-panel .report-categories { border-block-start: 1px solid var(--edge); padding-block-start: 0.68rem; }
 .player-picker-dialog { inline-size: min(48rem, calc(100% - 1.5rem)); }
 .picker-selection { align-items: center; }
 .picker-selection p { flex: 1 0 auto; color: var(--muted); font-size: 0.875rem; }
@@ -577,8 +580,36 @@ dialog label.inline { white-space: normal; }
 .report-participation > div { padding: 0.38rem 0.65rem; border: 1px solid var(--edge); border-radius: var(--control-radius); background: var(--surface); }
 .report-participation dt { font-size: 0.82rem; color: var(--muted); }
 .report-participation dd { margin-inline-start: 0; font-weight: 680; font-variant-numeric: tabular-nums; }
-.comparison-participation { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
-.comparison-player-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; }
+.comparison-participation {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.65rem;
+  margin: 0.45rem 0 0;
+  list-style: none;
+}
+.comparison-player-card {
+  display: grid;
+  align-content: space-between;
+  gap: 0.65rem;
+  min-inline-size: 0;
+  padding: 0.72rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.comparison-player-heading { display: grid; justify-items: start; gap: 0.35rem; overflow-wrap: anywhere; }
+.comparison-player-heading h4 { display: flex; align-items: baseline; gap: 0.42rem; font-size: 1rem; }
+.comparison-player-heading .player-swatch { flex: none; }
+.comparison-player-card .report-participation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0;
+  padding-block-start: 0.6rem;
+  border-block-start: 1px solid var(--edge);
+}
+.comparison-player-card .report-participation > div { padding: 0; border: 0; background: transparent; }
 .report-options { display: flex; flex-wrap: wrap; gap: 0.35rem 0.95rem; }
 .report-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: 0.65rem; align-items: start; }
 .report-chart { padding: 0.82rem; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }

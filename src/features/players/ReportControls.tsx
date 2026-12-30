@@ -60,7 +60,7 @@ export function ReportControls({ selection, season, seasons, onChange, children 
         })} />{name} · {start_date}
       </label>)}
     </fieldset>}
-    <div className="toolbar" role="group" aria-label="Statistic category">
+    <div className="toolbar report-categories" role="group" aria-label="Statistic category">
       {reportCategories.map(({ name }) => <button key={name} aria-pressed={name === category}
         onClick={() => onChange({ ...selection, category: name })}>{name}</button>)}
     </div>

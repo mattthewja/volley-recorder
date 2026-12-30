@@ -275,8 +275,8 @@ table to see their summary with the same filters.
 3. Choose **Compare**. The player and scope carry over. Open **Players to
    compare** to search a season roster and select individuals, or use the
    matching players as a group. **Apply** changes the displayed players;
-   changing the dialog's filters alone does not. Preferred-position badges use
-   each player's profile.
+   changing the dialog's filters alone does not. Selected player cards show
+   the chart color, profile preferred position, and matches and sets played.
 4. Open **Reference** in Player Summary or Player Comparison to choose
    **Mean**, **Median**, or **None**. The default uses all eligible players
    in the current report (other players only in Player Summary). Narrow the
