@@ -14,11 +14,8 @@ The app needs the WebView2 Runtime but does not need development tools.
 The installer starts with an empty trial database under
 `%APPDATA%\app.volleyrecorder.trial`. macOS testing is still pending.
 
-Start with **Spring 2027** if you have the demo build. It has a 10-player
-roster and three completed matches against SLU B Team, WashU Club Volleyball,
-and SLU A Team. Open a match, select a set and player, then try the **Record**,
-**Raw counts**, and **Match Review** views. From the season roster, open a
-player to try statistics and comparison.
+Use the [Spring 2027 Demo](#spring-2027-demo) to try recording and reviewing
+without setting up a season or touching your own recordings.
 
 Use a clean database for a real set. Record a few actions, correct one,
 then close and reopen the app to check that the set and saved totals are
@@ -68,6 +65,26 @@ To reset disposable prototype data, close the app and remove `volley.sqlite3`
 and any `volley.sqlite3-wal`, `volley.sqlite3-shm`, or `volley.sqlite3-journal`
 files from the chosen app-data directory. The next launch starts empty. This
 removes the database's seasons, rosters, recordings, history, and preferences.
+
+### Spring 2027 Demo
+
+Run `npm ci` and `npm run demo:build`, then launch `volley-recorder-demo`
+(`volley-recorder-demo.exe` on Windows) from `src-tauri/target/debug/`.
+The executable starts without Node or Vite running. It seeds **Spring 2027**
+on first launch and keeps changes between launches.
+
+- Open **Creekside Club**, **Lakeview Volleyball**, or **Westfield Club** to
+  review 12 completed sets from a 10-player roster. Statistics come from
+  simulated rallies saved through the recorder, including corrections,
+  Undo and Redo, lineup changes, and participation. From the season roster,
+  open a player to try statistics and comparison.
+- Open **Intrasquad scrimmage** to enter your own actions in a blank set
+  with the roster already in place.
+
+The demo uses its own `app.volleyrecorder.demo` app-data directory. To
+return it to its original state, close the demo and rename that directory;
+the next launch creates a fresh copy. This also leaves the prior practice
+data available in the renamed directory.
 
 ## Trial a set
 

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directly or correct a saved action.
 
 ### Added
+- A standalone Spring 2027 demo build with a 10-player roster, three
+  replayed matches, and a blank practice match in a separate database.
 - A color-coded recent action log in Record with live saved entries and
   direct access to linked corrections.
 - An optional visual half-court for player selection and bench replacements.
