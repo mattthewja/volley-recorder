@@ -83,7 +83,7 @@ export function summarizeObservations(observations: ReportObservation[]): Totals
   };
 }
 
-function byPlayer(observations: ReportObservation[]) {
+export function summarizePlayers(observations: ReportObservation[]) {
   const groups = new Map<number, ReportObservation[]>();
   for (const row of observations) {
     const group = groups.get(row.player_id);
@@ -95,9 +95,9 @@ function byPlayer(observations: ReportObservation[]) {
 
 export function summarizePlayerReport(matches: ReportMatch[]) {
   return {
-    totals: byPlayer(matches.flatMap(({ observations }) => observations)),
+    totals: summarizePlayers(matches.flatMap(({ observations }) => observations)),
     setCount: matches.reduce((total, match) => total + match.sets.length, 0),
-    matches: matches.map(({ observations, ...match }) => ({ ...match, totals: byPlayer(observations) })),
+    matches: matches.map(({ observations, ...match }) => ({ ...match, totals: summarizePlayers(observations) })),
   };
 }
 
@@ -138,21 +138,24 @@ export function attemptVolume(totals: Totals | undefined, metric: ReportMetric):
   return `${totals.metrics[metric.attempts]} attempts`;
 }
 
-export function peerReference(totals: Map<number, Totals>, playerId: number, metric: ReportMetric,
-  mode: CountMode, reference: ReferenceMode,
-): number | null {
+export type PlayerReference = { value: number | null; count: number };
+
+export function playerReference(totals: Map<number, Totals>, metric: ReportMetric,
+  mode: CountMode, reference: ReferenceMode, excludedPlayerId?: number,
+): PlayerReference | null {
   if (reference === "none") return null;
   const values = [];
   for (const [id, row] of totals) {
-    if (id === playerId) continue;
+    if (id === excludedPlayerId) continue;
     const value = reportValue(row, metric, mode);
     if (value !== null) values.push(value);
   }
-  if (!values.length) return null;
-  if (reference === "mean") return values.reduce((sum, value) => sum + value, 0) / values.length;
+  const count = values.length;
+  if (!count) return { value: null, count };
+  if (reference === "mean") return { value: values.reduce((sum, value) => sum + value, 0) / count, count };
   values.sort((a, b) => a - b);
-  const middle = Math.floor(values.length / 2);
-  return values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
+  const middle = Math.floor(count / 2);
+  return { value: count % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2, count };
 }
 
 export type RecordedRange = { min: number; max: number };

@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-export function ActionDialog({ title, submitLabel, disabled, children, onSave, onClose }: {
+export function ActionDialog({ title, submitLabel, disabled, className, children, onSave, onClose }: {
   title: string;
   submitLabel: string;
   disabled?: boolean;
+  className?: string;
   children: ReactNode;
   onSave: (fields: FormData) => Promise<string | null>;
   onClose: () => void;
@@ -20,7 +21,7 @@ export function ActionDialog({ title, submitLabel, disabled, children, onSave, o
     onClose();
   }
 
-  return <dialog ref={modal} aria-labelledby={titleId} onCancel={(event) => {
+  return <dialog className={className} ref={modal} aria-labelledby={titleId} onCancel={(event) => {
     event.preventDefault();
     if (!pending.current) close();
   }}>

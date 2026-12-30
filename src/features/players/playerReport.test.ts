@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { ReportMatch, ReportObservation } from "../../model/recording";
 import {
-  attemptVolume, filterReport, participationSummary, peerReference, performanceScale, recordedRange,
+  attemptVolume, filterReport, participationSummary, performanceScale, playerReference, recordedRange,
   referenceBand, reportCategories, reportValue, summarizePlayerReport,
 } from "./playerReport";
 
@@ -91,9 +91,37 @@ it("uses each defined peer rate once and excludes the featured player", () => {
     { player_id: 5, participation: "played", counts: {} },
     { player_id: 6, participation: "dnp", counts: {} },
   ])]);
-  expect(peerReference(report.totals, 1, hitting, "total", "mean")).toBeCloseTo((0 + 1 + 1 / 3) / 3);
-  expect(peerReference(report.totals, 1, hitting, "total", "median")).toBeCloseTo(1 / 3);
-  expect(peerReference(report.totals, 1, hitting, "total", "none")).toBeNull();
+  expect(playerReference(report.totals, hitting, "total", "mean", 1)?.value).toBeCloseTo((0 + 1 + 1 / 3) / 3);
+  expect(playerReference(report.totals, hitting, "total", "median", 1)).toEqual({ value: 1 / 3, count: 3 });
+  expect(playerReference(report.totals, hitting, "total", "none", 1)).toBeNull();
+  expect(playerReference(report.totals, hitting, "total", "mean")?.value).toBeCloseTo((-1 + 0 + 1 + 1 / 3) / 4);
+});
+
+it("benchmarks comparison counts over the whole filtered scope and uses the chart's count mode", () => {
+  const matches = [
+    match(1, [
+      { player_id: 1, participation: "played", counts: { is_k: 4 }, outcome: "won" },
+      { player_id: 2, participation: "played", counts: {}, outcome: "won" },
+      { player_id: 3, participation: "dnp", counts: {}, outcome: "won" },
+    ], "won"),
+    match(2, [
+      { player_id: 1, participation: "played", counts: { is_k: 6 }, outcome: "lost" },
+      { player_id: 1, participation: "played", counts: { is_k: 2 }, outcome: "won" },
+      { player_id: 2, participation: "played", counts: { is_k: 1 }, outcome: "lost" },
+      { player_id: 4, participation: "played", counts: { is_k: 12 }, outcome: "lost" },
+    ], "lost"),
+  ];
+  const { totals } = summarizePlayerReport(matches);
+  expect(playerReference(totals, kills, "per_set", "mean")).toEqual({ value: 5.5, count: 3 });
+  expect(playerReference(totals, kills, "per_set", "median")).toEqual({ value: 4, count: 3 });
+  expect(playerReference(totals, kills, "total", "mean")?.value).toBeCloseTo(25 / 3);
+
+  const wonSets = summarizePlayerReport(filterReport(matches, "won", "all")).totals;
+  expect(playerReference(wonSets, kills, "per_set", "mean")).toEqual({ value: 1.5, count: 2 });
+  const wonMatches = summarizePlayerReport(filterReport(matches, "all", "won")).totals;
+  expect(playerReference(wonMatches, kills, "per_set", "mean")).toEqual({ value: 2, count: 2 });
+  const noMatches = summarizePlayerReport(filterReport(matches, "all", "tied")).totals;
+  expect(playerReference(noMatches, kills, "per_set", "median")).toEqual({ value: null, count: 0 });
 });
 
 it("uses only played sets for per-set counts without suppressing them when another set is unknown", () => {
@@ -117,5 +145,5 @@ it("uses only played sets for per-set counts without suppressing them when anoth
   expect(reportValue(report.totals.get(2), kills, "per_set")).toBe(0.5);
   expect(reportValue(report.totals.get(3), kills, "per_set")).toBeNull();
   expect(reportValue(report.totals.get(4), kills, "per_set")).toBe(0);
-  expect(peerReference(report.totals, 1, kills, "per_set", "median")).toBe(0.25);
+  expect(playerReference(report.totals, kills, "per_set", "median", 1)).toEqual({ value: 0.25, count: 2 });
 });

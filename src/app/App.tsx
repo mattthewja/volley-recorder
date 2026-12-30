@@ -190,7 +190,8 @@ export function App() {
         <button onClick={() => openDetail({ ...detail, view: "summary" })}>Back to player summary</button>
         <h1>Player comparison</h1>
       </>}
-      <PlayerReporting player={detailPlayer} players={data.players} season={detailSeason} seasons={data.seasons}
+      <PlayerReporting player={detailPlayer} players={data.players} roles={data.roles} memberships={data.memberships} matches={data.matches}
+        season={detailSeason} seasons={data.seasons}
         compare={detail.view === "compare"} initialSelection={detail.reportSelection} />
     </>}
     {detail?.kind === "player" && detailPlayer && detail.view === "edit" &&

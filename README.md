@@ -269,11 +269,20 @@ table to see their summary with the same filters.
    scope: the current season, selected seasons, or all recorded data.
 2. Check **Matches played** and **Sets played** in the current scope. Switch
    between total counts and **Per played set**. Try **Mean** and **Median**
-   to show a dashed reference with a ±25% band. Bars run from the lowest to
-   highest defined player value for that statistic.
+   to show a dashed reference with a ±25% band. Bars show the defined player
+   range for that statistic and extend it if needed to show the benchmark.
    Choose a trend statistic and expand **Match values** for the exact values.
-3. Choose **Compare**. The player and scope carry over; select additional
-   players to compare the same statistics.
+3. Choose **Compare**. The player and scope carry over. Open **Players to
+   compare** to search a season roster and select individuals, or use the
+   matching players as a group. **Apply** changes the displayed players;
+   changing the dialog's filters alone does not. Selected player cards show
+   the chart color, profile preferred position, and matches and sets played.
+4. Open **Reference** in Player Summary or Player Comparison to choose
+   **Mean**, **Median**, or **None**. The default uses all eligible players
+   in the current report (other players only in Player Summary). Narrow the
+   reference by season position and team role, or pick individual players.
+   The chart shows how many players contribute to each statistic. The
+   reference selection is separate from the players shown on the chart.
 
 ### Try optional results
 

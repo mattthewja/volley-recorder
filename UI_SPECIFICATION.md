@@ -103,11 +103,40 @@ visible and do not block unrelated edits.
 
 The Players directory and season roster open the same read-only
 player summary. Its category charts and match trend share a reporting scope
-with the separate **Player comparison** page. Show peer reference values as
-dashed marks in a ±25% band on each metric's observed range. Use directional
-red-to-green performance feedback in the single-player report and distinct
-player colors when comparing players. Display attempt volume with rates,
-matches and sets played out of the report totals, and gaps in trends.
+with the separate **Player comparison** page. Show reference values as
+dashed marks in a ±25% band on each metric's observed range. Player Summary
+uses other players as its reference. Player Comparison offers **Mean**,
+**Median**, or **None** and uses one benchmark per metric from eligible
+players in the filtered report, regardless of who is displayed. Show a
+player's profile preferred-position badge next to their name when set.
+Use directional red-to-green performance feedback in the single-player
+report and distinct player colors when comparing players. Display attempt
+volume with rates, matches and sets played out of the report totals, and
+gaps in trends.
+
+Group the Player Comparison scope, outcome filters, count display, and
+statistic categories in one bordered panel. Put **Players to compare** and
+**Reference** at the right of the controls and let them wrap as needed.
+Give the category buttons their own row. Below the panel, show selected
+players in a responsive grid of equal-width cards with name, preferred
+position when set, chart color swatch, and matches and sets played. Keep a
+single card compact and show the statistic charts below the cards.
+
+The Players to compare dialog lists players in a scrollable table,
+with season jersey, volleyball position, and team role when browsing a
+roster. Search and filters change which rows are visible; they do not
+discard selections. Show matching and selected counts and provide an
+explicit action to replace the draft with all matching players. Apply
+commits the draft; Cancel keeps the existing selection.
+
+Place **Reference** beside **Players to compare**, with a separate dialog
+and draft. The default is all eligible players in scope (excluding the
+featured player in Player Summary). Let operators narrow the reference by
+season volleyball position and team role or choose individuals using the
+same player table. Show the cohort, reference value, and contributor count
+per statistic; show when no eligible value exists. A benchmark outside the
+otherwise observed range should extend the labeled chart scale.
+
 The season roster switches between membership details and a sortable
 statistics table. Search names and exact season jersey numbers, and combine
 volleyball position, team role, and year filters. Display the season’s

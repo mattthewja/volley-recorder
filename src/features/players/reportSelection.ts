@@ -49,8 +49,8 @@ export function usePlayerReport(selection: ReportSelection, seasonId: number | u
   }, [enabled, requestIds, retry]);
 
   const snapshot = enabled && result?.ids === requestIds && result?.retry === retry ? result : undefined;
-  const report = useMemo(() => snapshot?.matches ?
-    summarizePlayerReport(filterReport(snapshot.matches, setOutcome, matchOutcome)) : undefined,
+  const matches = useMemo(() => snapshot?.matches ? filterReport(snapshot.matches, setOutcome, matchOutcome) : undefined,
   [snapshot, setOutcome, matchOutcome]);
-  return { report, error: snapshot?.error, emptySelection: requestIds?.length === 0, reload: () => setRetry((value) => value + 1) };
+  const report = useMemo(() => matches ? summarizePlayerReport(matches) : undefined, [matches]);
+  return { report, matches, error: snapshot?.error, emptySelection: requestIds?.length === 0, reload: () => setRetry((value) => value + 1) };
 }
