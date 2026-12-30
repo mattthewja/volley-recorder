@@ -10,7 +10,7 @@ const participationLabels: Record<Participation, string> = {
 
 export const historyKindLabels: Record<EntryHistory["kind"], string> = {
   set_created: "Set created", set_renumbered: "Set renumbered", set_deleted: "Set deleted",
-  action: "New action", adjust_count: "Raw-count adjustment", reclassify: "Counts moved",
+  action: "New action", adjust_count: "Raw-count adjustment",
   correct: "Linked correction", participation: "Participation changed", undo: "Undo", redo: "Redo",
 };
 

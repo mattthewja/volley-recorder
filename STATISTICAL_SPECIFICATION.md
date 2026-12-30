@@ -74,7 +74,7 @@ tallies does not infer the score. Score, rotation details and lineup may be
 untracked; no score state automatically ends a set.
 
 ## Corrections and participation
-Raw cells editable; derived cells read-only. Reclassify by moving counts between bins via explicit edit (one transaction where possible); never store independent editable attempts/kills that conflict with matrix. Disallow negative/fractional counts; non-blocking warnings for possible inconsistencies (e.g., observed points exceed known score; rotation tally totals differ). Do not adjust missing statistics automatically. DNP with positive counts contradictory: explicitly resolve; zero recorded counts and played valid. Unknown participation must not be treated as DNP. Optional score, lineup and notes do not gate actions.
+Raw cells are editable and derived cells are read-only. Edit totals directly or correct a specific saved action; never store independent editable attempts/kills that conflict with the attack matrix. Disallow negative/fractional counts; consistency warnings are non-blocking. Do not adjust missing statistics automatically. DNP with positive counts is contradictory and must be resolved explicitly; zero recorded counts and played are valid. Unknown participation must not be treated as DNP. Optional score, lineup and notes do not gate actions.
 
 ## Calculation fixtures (independent expected values)
 - Attacks IS=(3,1,1), OOS=(2,2,1), unknown=(1,0,1): A=12, K=6,E=3,C=3; overall .250; IS .400, OOS .200. Unknown contributes to overall only.

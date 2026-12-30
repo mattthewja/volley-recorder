@@ -254,7 +254,7 @@ button.destructive { color: var(--danger); }
 .recent-action[data-category="Setting"] { --log-color: light-dark(#773c93, #e5b1ff); }
 .recent-action[data-category="Digging"] { --log-color: light-dark(#655315, #e5cd77); }
 .recent-action[data-category="Blocking"] { --log-color: light-dark(#96385d, #f7a6c4); }
-.recent-action[data-kind="adjust_count"], .recent-action[data-kind="reclassify"] { --log-color: light-dark(#4b5d80, #b6c9f4); }
+.recent-action[data-kind="adjust_count"] { --log-color: light-dark(#4b5d80, #b6c9f4); }
 .recent-action[data-kind="correct"] { --log-color: light-dark(#93365a, #ffaacb); }
 .recent-action[data-kind="participation"] { --log-color: light-dark(#356b26, #a9dd94); }
 .recent-action[data-kind="undo"] { --log-color: var(--waiting); }

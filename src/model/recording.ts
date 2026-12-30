@@ -23,7 +23,7 @@ export type EntryHistory = {
   set_number: number;
   new_number: number | null;
   kind: "set_created" | "set_renumbered" | "set_deleted" | "action" | "adjust_count" |
-    "reclassify" | "correct" | "participation" | "undo" | "redo";
+    "correct" | "participation" | "undo" | "redo";
   committed_at: string;
   related_id: number | null;
   undone: boolean;

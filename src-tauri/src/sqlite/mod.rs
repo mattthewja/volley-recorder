@@ -296,7 +296,7 @@ impl Store {
         conn.pragma_update(None, "synchronous", "FULL")?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: i64 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        const MIGRATIONS: [&str; 12] = [
+        const MIGRATIONS: [&str; 13] = [
             include_str!("../../migrations/001_recorder.sql"),
             include_str!("../../migrations/002_set_workspace.sql"),
             include_str!("../../migrations/003_player_directory.sql"),
@@ -309,6 +309,7 @@ impl Store {
             include_str!("../../migrations/010_set_lineups.sql"),
             include_str!("../../migrations/011_role_abbreviations_and_rotation.sql"),
             include_str!("../../migrations/012_lineup_swap_undo_and_role_colors.sql"),
+            include_str!("../../migrations/013_remove_reclassification.sql"),
         ];
         let version = usize::try_from(version)?;
         if version > MIGRATIONS.len() {
@@ -1013,24 +1014,23 @@ mod tests {
         for _ in 0..30 {
             action(&mut store, set_id, player_id, "is_k");
         }
-        let reclassified = store
+        let adjusted = store
             .edit(
                 set_id,
-                Edit::Reclassify {
+                Edit::AdjustCount {
                     player_id,
-                    from: "is_k".into(),
-                    to: "oos_k".into(),
-                    amount: 2,
+                    counter: "is_k".into(),
+                    before: 30,
+                    after: 28,
                 },
             )
             .unwrap();
-        assert_eq!(reclassified.recording.players[0].stats.count("is_k"), 28);
-        assert_eq!(reclassified.recording.players[0].stats.count("oos_k"), 2);
+        assert_eq!(adjusted.recording.players[0].stats.count("is_k"), 28);
         store
             .edit(
                 set_id,
                 Edit::Undo {
-                    entry_id: reclassified.entry_id.unwrap(),
+                    entry_id: adjusted.entry_id.unwrap(),
                 },
             )
             .unwrap();
@@ -1405,11 +1405,11 @@ mod tests {
         assert!(store
             .edit(
                 set_id,
-                Edit::Reclassify {
+                Edit::AdjustCount {
                     player_id,
-                    from: "ace".into(),
-                    to: "not_a_counter".into(),
-                    amount: 1,
+                    counter: "not_a_counter".into(),
+                    before: 0,
+                    after: 1,
                 }
             )
             .is_err());
@@ -2534,12 +2534,12 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("volley.sqlite3");
         let future = Connection::open(&path).unwrap();
-        future.pragma_update(None, "user_version", 13).unwrap();
+        future.pragma_update(None, "user_version", 14).unwrap();
         assert!(Store::open(&path).is_err());
         let version: i64 = future
             .pragma_query_value(None, "user_version", |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 13);
+        assert_eq!(version, 14);
     }
 
     #[test]

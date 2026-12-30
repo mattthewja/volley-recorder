@@ -233,7 +233,7 @@ cover these decisions:
 - Use visible match-sidebar options for **Record**, **Raw counts**, and
   **Match Review**. Record and Raw counts share the active set, set controls,
   save status and Undo/Redo. Record contains action entry, action shortcuts
-  and notes; Raw counts contains the editable grid and bulk reclassification.
+   and notes; Raw counts contains the editable grid.
   Show derived statistics in Match Review. Use tabs to switch sets and
   separate dialogs to create or renumber a set.
   Match Review keeps its own set selection and changes the

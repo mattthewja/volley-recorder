@@ -58,7 +58,7 @@ with that identifier share the same data. Keep synthetic trial data separate
 from real records by passing `--config` with a JSON config file containing
 `{"identifier":"app.volleyrecorder.trial"}` to the Tauri CLI.
 
-The current source build uses schema v12 and upgrades dated databases in place.
+The current source build uses schema v13 and upgrades dated databases in place.
 Older counts do not get synthetic history. Existing player names are kept
 intact in the first-name field for later editing. Earlier test databases
 containing undated seasons remain untouched and show a reset message on open.
@@ -82,10 +82,9 @@ removes the database's seasons, rosters, recordings, history, and preferences.
 3. Select the wrong player and record a dig. Use **Undo** or `Ctrl/Cmd+Z`,
    select the right player, then record the dig. Check that the first player
    (the one you corrected) has no dig recorded.
-4. Record an **Unknown context kill**, then open **Raw counts** in the match
-   sidebar. Use **Reclassify attack counts** to move it to an in-system bin.
-   Undo and redo that move to verify both cells change together. Try a
-   fractional raw count and verify it is rejected. Return to **Record**.
+4. Open **Raw counts** and edit a player's total. Undo and redo the edit.
+   Try a fractional count and verify it is rejected. To fix a specific
+   recorded action, use **Correct…** in **Recent actions** or **Match Review**.
 5. Try **Did not play (DNP)** on a player with zero counts. A positive count
    stays blocked until you explicitly change participation. Enter player and
    set notes; leave each field to save. Action shortcuts are inactive when
@@ -265,7 +264,7 @@ table to see their summary with the same filters.
 
 On 2026-12-28 the Windows x64 debug executable built with its frontend
 embedded. A synthetic WebView2 smoke run verified season and match setup,
-mouse and keyboard entry, attack reclassification, undo/redo, input validation,
+mouse and keyboard entry, raw-count edits, undo/redo, input validation,
 rapid entry, notes, shortcut collision detection and customization, and
 reopening a saved set after stopping and restarting the process. The
 TypeScript and SQLite test suites passed on the same host.
