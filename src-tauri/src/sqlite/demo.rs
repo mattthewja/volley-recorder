@@ -7,7 +7,7 @@ use super::{
     RosterDetails, SetChange, SetLineup, Setup, Store,
 };
 
-pub const APP_IDENTIFIER: &str = "app.volleyrecorder.demo";
+pub const APP_IDENTIFIERS: [&str; 2] = ["app.volleyrecorder.demo", "app.volleyrecorder.sandbox"];
 
 const PLAYERS: [(&str, &str, &str, &str, &str, &str); 10] = [
     (

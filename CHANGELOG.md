@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-preview.2] - 2026-12-30
+
 ### Fixed
 - The full statistics bar range is easier to see in Player Summary and
   Player Comparison in both themes.
@@ -16,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directly or correct a saved action.
 
 ### Added
+- A separate Windows sandbox installer that starts with the Spring 2027
+  sample season and keeps practice edits out of the regular trial database.
 - Player Comparison shows an optional shared mean or median for the report
   scope and preferred-position badges beside player names. Separate dialogs
   let operators bulk-select comparison players and choose reference peers
@@ -33,6 +37,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   counterclockwise. Cards show jersey and name with a position badge on the edge.
 - Reversible court/bench swaps, jersey-first cards, and editable role colors
   on the cards and badges.
+
+### Changed
+- Volleyball positions and team roles have separate catalogs. Season team
+  roles have their own defaults and no colors. Schema v14 clears old team
+  assignments that were recorded as volleyball positions.
+- The Players directory is a searchable, sortable table with name and
+  preferred-position filters.
+- Player Summary, Player Comparison, and season roster statistics default
+  to counts per played set. Unknown participation no longer hides counts
+  from confirmed played sets; Totals remains available.
+- Settings now opens from a gear and separates Graphics & audio from
+  Shortcuts. Player roles can be managed from Players, Settings, or an
+  unfinished player form.
+- Graphics & audio changes preview immediately. Workspace navigation and
+  buttons use motion feedback when enabled, and jersey numbers appear in
+  jersey-shaped badges and fields.
+
+## [0.1.0-preview.1] - 2026-12-29
+
+### Added
 - Sortable season roster statistics with participation, shared report filters,
   and a link to each player's summary in the same scope.
 - Direct player addition and roster copying from the season workspace.
@@ -77,20 +101,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   AI attribution, merging), AGENTS.md, and .github/pull_request_template.md.
 
 ### Changed
-- Volleyball positions and team roles have separate catalogs. Season team
-  roles have their own defaults and no colors. Schema v14 clears old team
-  assignments that were recorded as volleyball positions.
-- The Players directory is a searchable, sortable table with name and
-  preferred-position filters.
-- Player Summary, Player Comparison, and season roster statistics default
-  to counts per played set. Unknown participation no longer hides counts
-  from confirmed played sets; Totals remains available.
-- Settings now opens from a gear and separates Graphics & audio from
-  Shortcuts. Player roles can be managed from Players, Settings, or an
-  unfinished player form.
-- Graphics & audio changes preview immediately. Workspace navigation and
-  buttons use motion feedback when enabled, and jersey numbers appear in
-  jersey-shaped badges and fields.
 - Single-player charts now show directional performance colors and peer
   reference bands. Match numbers are season-local, and player reports show
   matches and sets played out of the selected totals.
