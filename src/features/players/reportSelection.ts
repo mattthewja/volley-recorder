@@ -16,7 +16,7 @@ export function initialReportSelection(seasonId?: number): ReportSelection {
   return {
     scope: seasonId === undefined ? "all" : "season",
     seasonIds: seasonId === undefined ? [] : [seasonId],
-    countMode: "total",
+    countMode: "per_set",
     setOutcome: "all",
     matchOutcome: "all",
     category: "Summary",

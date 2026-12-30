@@ -70,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   AI attribution, merging), AGENTS.md, and .github/pull_request_template.md.
 
 ### Changed
+- Player Summary, Player Comparison, and season roster statistics default
+  to counts per played set. Unknown participation no longer hides counts
+  from confirmed played sets; Totals remains available.
 - Settings now opens from a gear and separates Graphics & audio from
   Shortcuts. Player roles can be managed from Players, Settings, or an
   unfinished player form.

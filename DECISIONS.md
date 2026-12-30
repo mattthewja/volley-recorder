@@ -206,10 +206,10 @@ cover these decisions:
   counts before calculating the reference. This does not change team rates.
   Exclude missing and undefined values and include genuine zeros. Display a
   dash for unavailable values; omit a reference line when there are no
-  defined peer values. Show count totals by default and offer counts per
-  played set. Use only that player's recorded set rows; a missing row
-  implies neither played nor DNP. If any of those rows has unknown
-  participation, or none is marked played, withhold counts per played set.
+  defined peer values. Default to counts per played set and offer count
+  totals. For counts per played set, sum and divide using only that
+  player's sets marked played; show a dash if none is marked played. A
+  missing row implies neither played nor DNP.
   Show category-based charts and a match-by-match trend for a selected
   statistic. Keep unlike units on separate scales and show attempt volume
   alongside rates.

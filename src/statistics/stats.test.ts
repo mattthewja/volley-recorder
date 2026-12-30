@@ -37,12 +37,13 @@ describe("R01 statistical methodology", () => {
     expect(playerMetrics({ oos_e: 1 }).hitting).toBe(-1);
   });
 
-  it("calculates rates from summed counts and withholds uncertain per-set counts", () => {
+  it("calculates rates from summed counts and divides per-set counts by confirmed played sets", () => {
     const total = sumCounts([{ is_k: 3, is_c: 2 }, { is_k: 6, is_c: 10, is_e: 4 }]);
     expect(playerMetrics(total).hitting).toBe(0.200);
     expect(countsPerSet(9, ["played", "dnp", "played"])).toBe(4.5);
     expect(countsPerSet(0, ["played"])).toBe(0);
-    expect(countsPerSet(9, ["played", "unknown"])).toBeNull();
+    expect(countsPerSet(9, ["played", "unknown"])).toBe(9);
+    expect(countsPerSet(0, ["unknown"])).toBeNull();
     expect(countsPerSet(0, ["dnp"])).toBeNull();
   });
 
