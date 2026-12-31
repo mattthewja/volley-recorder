@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Players and roster views share row navigation, sortable headings and action
   menus. Player details separates profile actions, season details and comparison.
   The same editor opens for the profile or a chosen season membership.
+- The app opens to a Seasons overview with the shared All players directory.
+  Create seasons there and select a season to open its roster and matches.
 
 ## [0.1.0-preview.2] - 2026-12-30
 

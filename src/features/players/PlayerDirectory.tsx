@@ -24,7 +24,8 @@ type NameField = typeof nameFields[number][0];
 type SortField = typeof profileFields[number][0];
 const alphabetic = new Intl.Collator(undefined, { sensitivity: "base" });
 
-export function PlayerDirectory({ overview, busy, onOpen, onEdit, onCreated, onRoles, onManageRoles }: Pick<PlayerContext, "overview" | "busy"> & {
+export function PlayerDirectory({ overview, busy, heading = "Players", onOpen, onEdit, onCreated, onRoles, onManageRoles }: Pick<PlayerContext, "overview" | "busy"> & {
+  heading?: string;
   onOpen: (playerId: number) => void;
   onEdit: (playerId: number) => void;
   onCreated: (playerId: number) => void;
@@ -67,7 +68,7 @@ export function PlayerDirectory({ overview, busy, onOpen, onEdit, onCreated, onR
   const filteringNames = Object.values(names).some((name) => searchText(name));
   const filtering = terms.length > 0 || filteringNames || positions.length > 0;
   return <section aria-labelledby="players-heading">
-    <h2 id="players-heading">Players</h2>
+    <h2 id="players-heading">{heading}</h2>
     <div className="toolbar directory-actions">
       <button disabled={busy} onClick={() => setCreate(true)}>New player…</button>
       <button disabled={busy} onClick={onRoles}>Manage roles</button>

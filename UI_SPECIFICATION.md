@@ -81,8 +81,8 @@ Record and Raw counts share the active set and session Undo/Redo. Action
 shortcuts only record new actions in Record; derived statistics are in Match
 Review. Set tabs switch the active set. **+ New set** opens a creation dialog
 and **Edit set…** opens a separate editing dialog, so viewing a set does not
-put you in an edit form. Season settings and player details open dedicated
-edit screens from visible actions on the read-only roster and player summary.
+put you in an edit form. Season settings open from the Seasons row action
+menu; player details open from the player summary and roster row actions.
 
 The trial layout uses a scrollable **Entry history** table in Review.
 
@@ -95,8 +95,14 @@ change player selection or suspend recording shortcuts.
 **Correct…** on an effective entry opens its set and a correction dialog.
 Raw cell edits adjust totals without selecting an earlier action.
 
-New seasons, players and matches open separate creation dialogs from their
-lists. The Players directory is a table with sortable first, middle, and
+Start on **Seasons** with a sortable table of season names, start dates,
+roster sizes, and match counts. Select a row to open that season’s workspace
+or use its action menu to edit or delete it. **New season…** lives on this
+overview and creating a season leaves the overview open. The season
+workspace has a **Back to seasons** action.
+
+Below the season table, **All players** is the same directory used by the
+Players navigation entry. It is a table with sortable first, middle, and
 last names and preferred positions. Search across the full name, filter
 individual name fields by their beginning, and combine those filters with
 one or more preferred positions, including no preferred position. Show each
