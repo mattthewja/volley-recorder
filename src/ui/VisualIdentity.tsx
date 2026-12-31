@@ -10,7 +10,7 @@ export function CourtMark() {
 
 const turn = <path d="M20 4v6h-6m6 0a8 8 0 1 0-.5 6" />;
 
-const icons: Record<"record" | "raw" | "review" | "back" | "matches" | "players" | "settings" | "rotate" | "counter-rotate" | "undo" | "history" | "close", ReactNode> = {
+const icons: Record<"record" | "raw" | "review" | "back" | "seasons" | "players" | "settings" | "rotate" | "counter-rotate" | "undo" | "history" | "close", ReactNode> = {
   record: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></>,
   raw: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 10h16M4 15h16M10 10v10" /></>,
   review: <><path d="M4 19h16M7 15v-4m5 4V6m5 9V9" /></>,
@@ -20,7 +20,7 @@ const icons: Record<"record" | "raw" | "review" | "back" | "matches" | "players"
   close: <path d="m6 6 12 12M18 6 6 18" />,
   rotate: turn,
   "counter-rotate": <g transform="translate(24 0) scale(-1 1)">{turn}</g>,
-  matches: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 5v14M8 5v14m8-14v14" /></>,
+  seasons: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4m8-4v4M4 10h16M8 14h2m4 0h2" /></>,
   players: <>
     <circle cx="9" cy="8" r="3" /><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2" />
   </>,

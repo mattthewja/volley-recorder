@@ -92,6 +92,7 @@ See [approved workflow decisions](DECISIONS.md#season-player-and-match-navigatio
 
 | Story | Acceptance example |
 |---|---|
+| **Choose a season from the start page:** As an operator, I want to see my seasons and all players before opening a season workspace. | Start on **Seasons** with a sortable season list and the shared **All players** directory. Open a row to work in that season. Create a season from the overview only. |
 | **Manage membership from the season:** As an operator, I want to add existing players or import a roster without leaving the season. | Use **Add players → Add existing players…** to select players and optionally import season details from a source chosen for each player. Use **Roster options → Import season roster…** for automatic source selection and bulk field choices. The Players directory has no current-season selector. |
 | **Record optional results:** As an operator, I want to complete a set or match with as much result information as I know. | Complete a set without results or enter scores and a winner. Complete the match to calculate a win, loss, or tie from known set winners, or override it. Opt out for a match without blocking recording. |
 | **Review by result:** As an operator, I want to compare player performance in won and lost sets or matches. | Set and match result filters can be combined. Changing a result updates subsequent reports without changing recorded statistics. |

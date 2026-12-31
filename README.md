@@ -130,8 +130,8 @@ installation of the app, not a Windows Sandbox virtual machine.
 
 ## Trial a set
 
-1. In **Matches**, use **New season…** and **New player…** to create a dated
-   season and add two players. Choose **New match…** and select which
+1. In **Seasons**, choose **New season…**, open its row, and add two players
+   with **Add players → New player…**. Choose **New match…** and select which
    players are available; the full roster is selected by default. Create the
    match to open Set 1.
 2. Select a player and click **IS kill**. Press `W` for **IS continued** and
@@ -148,8 +148,8 @@ installation of the app, not a Windows Sandbox virtual machine.
    stays blocked until you explicitly change participation. Enter player and
    set notes; leave each field to save. Action shortcuts are inactive when
    typing in a field.
-6. Wait for **Saved**, close and relaunch the app, then choose **Open match**
-   from **Matches**. The last-used set, counts, participation, and notes
+6. Wait for **Saved**, close and relaunch the app, then open the season
+   and choose **Open match**. The last-used set, counts, participation, and notes
    should be intact. Undo history is per set and lasts until the app closes.
 
 Action buttons show their shortcuts. Use Tab and Enter/Space to select a
@@ -267,12 +267,12 @@ players' counts intact.
 
 ### Try the player directory and season copy
 
-In **Matches**, use **Edit season** to change a season's name or start date.
+In **Seasons**, use **Edit season** from the row menu to change its name or start date.
 Select a player in the **Season roster** table to open their summary, or
 choose **Edit season details** from the row’s ellipsis menu to go straight
 to their editor.
 
-1. Create a dated season. In **Matches**, open its roster and choose
+1. Create a dated season from **Seasons**, open its row, and choose
    **Add players → New player…**, or choose **Add existing players…** for a profile
    already in the Players directory.
    Enter a first name. Middle name, last name, and preferred position are
@@ -289,7 +289,7 @@ to their editor.
 
 1. Give two players season details in different source seasons. Create a
    target season dated on or after both, then choose
-   **Roster options → Import season roster…** from its roster in **Matches**.
+   **Roster options → Import season roster…** from its season roster.
 2. Choose a preferred source season. The table shows its members with that
    source and uses each other player's latest eligible membership by default.
    Turn off the fallback to leave those players out, or choose a source for
