@@ -269,17 +269,18 @@ players' counts intact.
 
 In **Matches**, use **Edit season** to change a season's name or start date.
 Select a player in the **Season roster** table to open their summary, or
-choose **Edit details** on the row to go straight to their editor.
+choose **Edit season details** from the row’s ellipsis menu to go straight
+to their editor.
 
 1. Create a dated season. In **Matches**, open its roster and choose
-   **New player…**, or choose **Add existing players…** for a profile
+   **Add players → New player…**, or choose **Add existing players…** for a profile
    already in the Players directory.
    Enter a first name. Middle name, last name, and preferred position are
    optional.
-   Open **Edit details**, add a jersey, position, team role and academic
+   Open **Edit season details**, add a jersey, position, team role and academic
    or program year, then save.
 2. Create a second season dated on or after the first. From the second
-   season’s roster, open **Copy season roster…**. Include the same player
+   season’s roster, open **Roster options → Import season roster…**. Include the same player
    and copy only **Jersey number**. Verify the other fields are empty.
 3. Change the jersey in the first season. A match created before the change
    still shows the earlier jersey; a new match uses the updated value.
@@ -288,7 +289,7 @@ choose **Edit details** on the row to go straight to their editor.
 
 1. Give two players season details in different source seasons. Create a
    target season dated on or after both, then choose
-   **Copy season roster…** from its roster in **Matches**.
+   **Roster options → Import season roster…** from its roster in **Matches**.
 2. Choose a preferred source season. The table shows its members with that
    source and uses each other player's latest eligible membership by default.
    Turn off the fallback to leave those players out, or choose a source for

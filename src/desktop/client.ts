@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { EntryHistory, OpenSetRecording, Recording, ReportMatch, ReviewSnapshot, Shortcuts } from "../model/recording";
 import type { LineupEdit, SetLineup } from "../model/lineup";
 import type { Preferences } from "../model/preferences";
-import type { BackupSummary, DirectoryChange, MatchResultChange, MatchRosterChange, Overview, RecordRemoval, RoleChange, SaveEditRequest, SetChange, Setup, TeamRoleChange } from "./contracts";
+import type { BackupSummary, DirectoryChange, MatchResultChange, MatchRosterChange, NamedRosterOptionChange, Overview, RecordRemoval, RoleChange, SaveEditRequest, SetChange, Setup } from "./contracts";
 
 export const desktop = {
   overview: () => invoke<Overview>("overview"),
@@ -19,7 +19,8 @@ export const desktop = {
   changeMatchResult: (change: MatchResultChange) => invoke<void>("change_match_result", { change }),
   savePreferences: (preferences: Preferences) => invoke<void>("save_preferences", { preferences }),
   changeRole: (change: RoleChange) => invoke<void>("change_role", { change }),
-  changeTeamRole: (change: TeamRoleChange) => invoke<void>("change_team_role", { change }),
+  changeTeamRole: (change: NamedRosterOptionChange) => invoke<void>("change_team_role", { change }),
+  changeYearOption: (change: NamedRosterOptionChange) => invoke<void>("change_year_option", { change }),
   changeDirectory: (change: DirectoryChange) => invoke<void>("change_directory", { change }),
   changeMatchRoster: (change: MatchRosterChange) => invoke<void>("change_match_roster", { change }),
   changeLineup: (setId: number, revision: number, edit: LineupEdit) =>

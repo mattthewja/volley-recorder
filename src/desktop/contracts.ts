@@ -1,5 +1,5 @@
 import type { Outcome, Score, SetOutcome, SetSummary, Shortcuts } from "../model/recording";
-import type { Match, MatchRosterMember, Player, PlayerProfile, Role, RosterDetails, RosterField, Season, SeasonMembership, TeamRole } from "../model/roster";
+import type { Match, MatchRosterMember, Player, PlayerProfile, Role, RosterDetails, RosterField, Season, SeasonMembership, TeamRole, YearOption } from "../model/roster";
 import type { Preferences } from "../model/preferences";
 import type { Counter, Participation } from "../statistics/stats";
 
@@ -20,6 +20,7 @@ export type Overview = {
   preferences: Preferences;
   roles: Role[];
   team_roles: TeamRole[];
+  year_options: YearOption[];
 };
 
 export type BackupSummary = {
@@ -49,7 +50,8 @@ export type DirectoryChange =
   | { kind: "archive_player"; player_id: number; archived: boolean }
   | { kind: "membership"; player_id: number; season_id: number; details: RosterDetails }
   | { kind: "add_membership"; player_id: number; season_id: number }
-  | { kind: "add_season_players"; season_id: number; player_ids: number[] }
+  | { kind: "add_season_players"; season_id: number; player_ids: number[]; imports?: RosterCopyRow[] }
+  | { kind: "reorder_roster"; season_id: number; before: number[]; after: number[] }
   | ({ kind: "copy_details"; season_id: number; expected_target: RosterDetails | null } & RosterCopyRow)
   | { kind: "copy_roster"; season_id: number; rows: RosterCopyRow[] };
 
@@ -75,7 +77,7 @@ export type RoleChange =
   | { kind: "rename"; id: number; name: string; short_name: string | null; color: string }
   | { kind: "delete"; id: number };
 
-export type TeamRoleChange =
+export type NamedRosterOptionChange =
   | { kind: "add"; name: string }
   | { kind: "rename"; id: number; name: string }
   | { kind: "delete"; id: number };

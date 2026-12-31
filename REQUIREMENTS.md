@@ -92,7 +92,7 @@ See [approved workflow decisions](DECISIONS.md#season-player-and-match-navigatio
 
 | Story | Acceptance example |
 |---|---|
-| **Manage membership from the season:** As an operator, I want to add an existing player or copy a roster without leaving the season. | Use **Add existing players…** or **Copy season roster…** from the season roster. The Players directory has no current-season selector. |
+| **Manage membership from the season:** As an operator, I want to add existing players or import a roster without leaving the season. | Use **Add players → Add existing players…** to select players and optionally import season details from a source chosen for each player. Use **Roster options → Import season roster…** for automatic source selection and bulk field choices. The Players directory has no current-season selector. |
 | **Record optional results:** As an operator, I want to complete a set or match with as much result information as I know. | Complete a set without results or enter scores and a winner. Complete the match to calculate a win, loss, or tie from known set winners, or override it. Opt out for a match without blocking recording. |
 | **Review by result:** As an operator, I want to compare player performance in won and lost sets or matches. | Set and match result filters can be combined. Changing a result updates subsequent reports without changing recorded statistics. |
 | **Adapt the interface:** As an operator, I want one Settings destination for appearance, motion, interface size, sound feedback and keybindings. | Change preferences, restart, and see them still applied. Switch match views with motion on or off; sound feedback can be muted. |

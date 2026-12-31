@@ -1,22 +1,26 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
-export function ConfirmRemoval({ label, title, details, confirmLabel, busy, onConfirm }: {
+export function ConfirmRemoval({ label, accessibleLabel, title, details, confirmLabel, busy, onConfirm, renderTrigger }: {
   label: string;
+  accessibleLabel?: string;
   title: string;
   details: string;
   confirmLabel: string;
   busy: boolean;
   onConfirm: () => Promise<string | null>;
+  renderTrigger?: (open: () => void) => ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const detailsId = useId();
   const [error, setError] = useState("");
+  function open() {
+    setError("");
+    dialog.current?.showModal();
+  }
   return <>
-    <button type="button" disabled={busy} onClick={() => {
-      setError("");
-      dialog.current?.showModal();
-    }}>{label}</button>
+    {renderTrigger ? renderTrigger(open) :
+      <button type="button" aria-label={accessibleLabel} disabled={busy} onClick={open}>{label}</button>}
     <dialog ref={dialog} aria-labelledby={titleId} aria-describedby={detailsId}
       onCancel={(event) => { if (busy) event.preventDefault(); }}>
       <h2 id={titleId}>{title}</h2>

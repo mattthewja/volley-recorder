@@ -12,6 +12,7 @@ export type Match = {
 };
 export type Role = { id: number; name: string; short_name: string | null; color: string };
 export type TeamRole = { id: number; name: string };
+export type YearOption = { id: number; name: string };
 export type RosterField = "jersey" | "position" | "team_role" | "year";
 export type RosterDetails = Record<RosterField, string | null>;
 export type SeasonMembership = { player_id: number; season_id: number; details: RosterDetails };

@@ -4,11 +4,13 @@ import { desktop } from "../../desktop/client";
 import type { DirectoryChange, Overview, RecordRemoval } from "../../desktop/contracts";
 import type { Season } from "../../model/roster";
 import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
-import { ActionDialog } from "../../ui/ActionDialog";
+import { ActionPopover } from "../../ui/ActionPopover";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
+import type { Notify } from "../../ui/Toast";
 import { PlayerProfileFields, readPlayerProfile } from "../players/PlayerDetails";
 import type { ReportSelection } from "../players/reportSelection";
-import { BulkRosterCopy } from "../players/BulkRosterCopy";
+import { AddExistingPlayers } from "../players/AddExistingPlayers";
+import { BulkRosterImport } from "../players/BulkRosterImport";
 import { MatchSetupRoster, matchRosterCandidates } from "./MatchRoster";
 import { SeasonRoster } from "./SeasonRoster";
 
@@ -24,18 +26,17 @@ type Props = {
   onEditPlayer: (playerId: number, seasonId: number) => void;
   onOpen: (matchId: number, setId?: number) => Promise<void>;
   onRemove: (removal: RecordRemoval) => Promise<string | null>;
-  onChange: (change: DirectoryChange) => Promise<boolean>;
+  onChange: (change: DirectoryChange) => Promise<string | null>;
   onManageRoles: () => void;
+  onManageYears: () => void;
+  notify: Notify;
 };
 
-export function MatchesPage({ overview, season, busy, run, reload, onSeason, onEditSeason, onPlayerSummary, onEditPlayer, onOpen, onRemove, onChange, onManageRoles }: Props) {
-  const [create, setCreate] = useState<"season" | "player" | "match" | "existing" | "copy">();
-  const [added, setAdded] = useState<number>();
+export function MatchesPage({ overview, season, busy, run, reload, onSeason, onEditSeason, onPlayerSummary, onEditPlayer, onOpen, onRemove, onChange, onManageRoles, onManageYears, notify }: Props) {
+  const [create, setCreate] = useState<"season" | "player" | "match" | "existing" | "import">();
   const roster = overview.memberships.filter(({ season_id }) => season_id === season?.id);
   const matches = overview.matches.filter(({ season_id }) => season_id === season?.id);
   const candidates = season ? matchRosterCandidates(overview, season.id) : [];
-  const rosterIds = new Set(roster.map(({ player_id }) => player_id));
-  const available = overview.players.filter(({ id, archived }) => !archived && !rosterIds.has(id));
 
   return <>
     <section className="season-hero">
@@ -48,10 +49,7 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
       </div>
       <div className="toolbar">
         {season && <label>Current season
-          <select value={season.id} disabled={busy} onChange={(event) => {
-            setAdded(undefined);
-            onSeason(Number(event.target.value));
-          }}>
+          <select value={season.id} disabled={busy} onChange={(event) => onSeason(Number(event.target.value))}>
             {overview.seasons.map(({ id, name, start_date }) => <option key={id} value={id}>{name} · {start_date}</option>)}
           </select>
         </label>}
@@ -69,15 +67,20 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
       <section className="panel data-panel roster-panel">
         <div className="section-heading"><h2>Season roster</h2>
           <div className="toolbar">
-            <button className="primary" disabled={busy} onClick={() => setCreate("existing")}>Add existing players…</button>
-            <button disabled={busy} onClick={() => setCreate("player")}>New player…</button>
-            <button disabled={busy} onClick={() => { setAdded(undefined); setCreate("copy"); }}>Copy season roster…</button>
+            <ActionPopover label="Add players" primary busy={busy} actions={[
+              { label: "Add existing players…", run: () => setCreate("existing") },
+              { label: "New player…", run: () => setCreate("player") },
+            ]} />
+            <ActionPopover label="Roster options" busy={busy} actions={[
+              { label: "Import season roster…", run: () => setCreate("import") },
+              { label: "Manage year options…", run: onManageYears },
+            ]} />
           </div>
         </div>
-        {added !== undefined && <p role="status">{added} {added === 1 ? "player" : "players"} added to {season.name}.</p>}
-        <SeasonRoster season={season} seasons={overview.seasons} memberships={roster} players={overview.players} roles={overview.roles} busy={busy}
+        <SeasonRoster season={season} seasons={overview.seasons} memberships={roster} players={overview.players} roles={overview.roles}
+          yearOptions={overview.year_options} busy={busy} onReorder={onChange}
           onOpen={(playerId, selection) => onPlayerSummary(playerId, season.id, selection)}
-          onEdit={(playerId) => onEditPlayer(playerId, season.id)} />
+          onEdit={(playerId) => onEditPlayer(playerId, season.id)} onRemove={onRemove} />
       </section>
       <section className="panel match-list-panel">
         <div className="section-heading"><h2>Matches</h2>
@@ -112,29 +115,17 @@ export function MatchesPage({ overview, season, busy, run, reload, onSeason, onE
     </CreateRecordDialog>}
     {create === "player" && season && <CreateRecordDialog title={`New player · ${season.name}`} onClose={() => setCreate(undefined)}
       onCreate={(fields) => desktop.setup({ kind: "player", season_id: season.id, profile: readPlayerProfile(fields) })}
-      onCreated={() => void run(async () => { await reload(); })}>
+      onCreated={() => void run(async () => { await reload(); notify(`Player added to ${season.name}.`); })}>
       <PlayerProfileFields roles={overview.roles} onManageRoles={onManageRoles} />
     </CreateRecordDialog>}
-    {create === "existing" && season && <ActionDialog title={`Add existing players · ${season.name}`}
-      submitLabel="Add selected players" disabled={!available.length} onClose={() => setCreate(undefined)}
-      onSave={async (fields) => {
-        const ids = fields.getAll("player_id").map(Number);
-        if (!ids.length) return "Select at least one player.";
-        if (!await onChange({ kind: "add_season_players", season_id: season.id, player_ids: ids })) {
-          return "Players could not be added. Try again.";
-        }
-        setAdded(ids.length);
-        return null;
-      }}>
-      {available.length ? <div className="dialog-picker">
-        {available.map(({ id, name, preferred_position }) => <label className="inline" key={id}>
-          <input type="checkbox" name="player_id" value={id} />
-          {name} · Player {id}{preferred_position && ` · ${preferred_position}`}
-        </label>)}
-      </div> : <p>No available directory players to add.</p>}
-    </ActionDialog>}
-    {create === "copy" && season && <BulkRosterCopy target={season} overview={overview} busy={busy}
-      onChange={onChange} onClose={(count) => { setCreate(undefined); setAdded(count); }} />}
+    {create === "existing" && season && <AddExistingPlayers target={season} overview={overview}
+      onChange={onChange} onClose={() => setCreate(undefined)}
+      onAdded={(count) => notify(`${count} ${count === 1 ? "player" : "players"} added to ${season.name}.`)} />}
+    {create === "import" && season && <BulkRosterImport target={season} overview={overview} busy={busy}
+      onChange={onChange} onClose={(count) => {
+        setCreate(undefined);
+        if (count !== undefined) notify(`${count} ${count === 1 ? "player" : "players"} imported into ${season.name}.`);
+      }} />}
     {create === "match" && season && <CreateRecordDialog title="New match" onClose={() => setCreate(undefined)}
       onCreate={(fields) => desktop.setup({ kind: "match", season_id: season.id, opponent: requiredText(fields, "opponent"),
         played_on: String(fields.get("date")) || null, player_ids: fields.getAll("player_id").map(Number),

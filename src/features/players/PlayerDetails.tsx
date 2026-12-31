@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 import type { DirectoryChange } from "../../desktop/contracts";
-import type { Player, PlayerProfile, Role, RosterDetails, Season, SeasonMembership, TeamRole } from "../../model/roster";
+import type { Player, PlayerProfile, Role, RosterDetails, Season, SeasonMembership, TeamRole, YearOption } from "../../model/roster";
 import { RoleSelect } from "../../ui/RoleSelect";
 import { Jersey, JerseyInput } from "../../ui/Jersey";
 import { rosterFields } from "./rosterCopy";
@@ -80,14 +80,16 @@ export function PlayerSummary({ player, players, season, membership, busy, onEdi
   </section>;
 }
 
-export function PlayerEditor({ player, season, membership, roles, teamRoles, busy, onSave, onCancel, onManageRoles, onManageTeamRoles }: Details & {
+export function PlayerEditor({ player, season, membership, roles, teamRoles, yearOptions, busy, onSave, onCancel, onManageRoles, onManageTeamRoles, onManageYears }: Details & {
   roles: Role[];
   teamRoles: TeamRole[];
+  yearOptions: YearOption[];
   busy: boolean;
   onSave: (change: DirectoryChange) => Promise<boolean>;
   onCancel: () => void;
   onManageRoles: () => void;
   onManageTeamRoles: () => void;
+  onManageYears: () => void;
 }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,12 +116,14 @@ export function PlayerEditor({ player, season, membership, roles, teamRoles, bus
       {membership && season && <fieldset disabled={busy}>
         <legend>Season details · {season.name}</legend>
         {rosterFields.map(([id, label]) => <label key={id}>{label}
-          {id === "position" || id === "team_role" ? <RoleSelect name={id}
-            roles={id === "position" ? roles : teamRoles} current={membership.details[id]} /> :
-            id === "jersey" ? <JerseyInput name={id} defaultValue={membership.details[id] ?? ""} /> :
-              <input name={id} defaultValue={membership.details[id] ?? ""} />}
+          {id === "jersey" ? <JerseyInput name={id} defaultValue={membership.details[id] ?? ""} /> :
+            <RoleSelect name={id} current={membership.details[id]}
+              roles={{ position: roles, team_role: teamRoles, year: yearOptions }[id]} />}
         </label>)}
-        <div><button type="button" onClick={onManageTeamRoles}>Manage team roles…</button></div>
+        <div className="toolbar">
+          <button type="button" onClick={onManageTeamRoles}>Manage team roles…</button>
+          <button type="button" onClick={onManageYears}>Manage year options…</button>
+        </div>
       </fieldset>}
       <div className="toolbar">
         <button className="primary" disabled={busy}>Save changes</button>
