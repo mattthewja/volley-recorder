@@ -7,7 +7,6 @@ import { ConfirmRemoval } from "../../ui/ConfirmRemoval";
 import { ActionPopover } from "../../ui/ActionPopover";
 import { CreateRecordDialog } from "../../ui/CreateRecordDialog";
 import type { Notify } from "../../ui/Toast";
-import { ViewIcon } from "../../ui/VisualIdentity";
 import { PlayerProfileFields, readPlayerProfile } from "../players/PlayerDetails";
 import type { ReportSelection } from "../players/reportSelection";
 import { AddExistingPlayers } from "../players/AddExistingPlayers";
@@ -21,7 +20,6 @@ type Props = {
   busy: boolean;
   run: RunTask;
   reload: () => Promise<Overview>;
-  onBack: () => void;
   onPlayerSummary: (playerId: number, seasonId: number, selection?: ReportSelection) => void;
   onEditPlayer: (playerId: number, seasonId: number) => void;
   onOpen: (matchId: number, setId?: number) => Promise<void>;
@@ -32,7 +30,7 @@ type Props = {
   notify: Notify;
 };
 
-export function SeasonWorkspace({ overview, season, busy, run, reload, onBack, onPlayerSummary, onEditPlayer, onOpen, onRemove, onChange, onManageRoles, onManageYears, notify }: Props) {
+export function SeasonWorkspace({ overview, season, busy, run, reload, onPlayerSummary, onEditPlayer, onOpen, onRemove, onChange, onManageRoles, onManageYears, notify }: Props) {
   const [create, setCreate] = useState<"player" | "match" | "existing" | "import">();
   const roster = overview.memberships.filter(({ season_id }) => season_id === season.id);
   const matches = overview.matches.filter(({ season_id }) => season_id === season.id);
@@ -46,9 +44,6 @@ export function SeasonWorkspace({ overview, season, busy, run, reload, onBack, o
           <div><dt>Players</dt><dd>{roster.length}</dd></div>
           <div><dt>Matches</dt><dd>{matches.length}</dd></div>
         </dl>
-      </div>
-      <div className="toolbar">
-        <button type="button" className="back-button" disabled={busy} onClick={onBack}><ViewIcon name="back" />Back to seasons</button>
       </div>
     </section>
     <div className="season-content">

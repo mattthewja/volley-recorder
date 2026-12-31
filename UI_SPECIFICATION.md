@@ -101,6 +101,11 @@ or use its action menu to edit or delete it. **New season…** lives on this
 overview and creating a season leaves the overview open. The season
 workspace has a **Back to seasons** action.
 
+Place full-page Back buttons at the top-left, before the page title. Use the
+same arrow, focus behavior, and spacing in the season and match workspaces,
+Player details and comparison, and roster options. Name the destination.
+Dialogs keep their own Cancel or Close actions.
+
 Below the season table, **All players** is the same directory used by the
 Players navigation entry. It is a table with sortable first, middle, and
 last names and preferred positions. Search across the full name, filter

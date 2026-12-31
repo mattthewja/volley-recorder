@@ -91,6 +91,14 @@ button:is(.primary, .match-open) { background: var(--accent); color: var(--accen
 button:is(.primary, .match-open):not(:disabled):hover { background: color-mix(in srgb, var(--accent) 88%, var(--surface)); }
 button:is(.quiet, .text-button, .back-button) { background: transparent; border-color: transparent; }
 .text-button { min-height: auto; padding: 0.22rem 0.15rem; color: var(--accent); text-align: left; text-decoration: underline; text-underline-offset: 0.18em; }
+.page-back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.55rem;
+  margin-block-end: 0.65rem;
+}
 .back-button { display: inline-flex; align-items: center; gap: 0.28rem; color: var(--accent); padding-inline-start: 0.3rem; }
 input[type="checkbox"] { accent-color: var(--accent); inline-size: 1rem; block-size: 1rem; flex: 0 0 auto; }
 select { max-width: 100%; }
@@ -179,8 +187,6 @@ button.destructive { color: var(--danger); }
 .season-overview div { min-width: 6rem; padding: 0.45rem 0.7rem; border: 1px solid #cee9dc46; border-radius: var(--control-radius); background: #142f2990; }
 .season-overview dt { color: var(--hero-muted); font-size: 0.78rem; }
 .season-overview dd { margin: 0; font-size: 1.55rem; font-weight: 720; }
-.season-hero > .toolbar > button { color: var(--hero-ink); border-color: #83a79a; background: #224b3e; }
-.season-hero > .toolbar > button:not(:disabled):hover { background: #2b5a4b; }
 .season-content { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(16rem, 1fr); gap: 0.85rem; align-items: start; }
 .season-content > section { margin: 0; }
 .matches { list-style: none; display: grid; gap: 0.54rem; margin-block: 0.8rem 0; }

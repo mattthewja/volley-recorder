@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PageBack } from "../../ui/PageBack";
 import type { RunTask } from "../../app/useTask";
 import { desktop } from "../../desktop/client";
 import type { Overview } from "../../desktop/contracts";
@@ -158,11 +159,11 @@ export function MatchWorkspace({ match, initial, overview, histories, busy, erro
     </SetControls>;
 
   return <main className="match-page">
+    <PageBack label="Back to matches" disabled={busy || saving} onBack={() => {
+      if (!savingNow.current) onBack();
+    }} />
     <header className="match-header">
       <div className="match-heading">
-        <button className="back-button" disabled={busy || saving} onClick={() => { if (!savingNow.current) onBack(); }}>
-          <ViewIcon name="back" />Back to matches
-        </button>
         <h1 ref={reviewHeading} tabIndex={-1}>{match.opponent}</h1>
         {(season || match.played_on) && <p className="match-context">
           {[season?.name, `Match ${match.number}`, match.played_on].filter(Boolean).join(" · ")}
