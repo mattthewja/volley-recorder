@@ -105,14 +105,23 @@ Keep archived players hidden until requested. New preferred-position assignments
 must use labels of 40 characters or fewer; existing longer labels remain
 visible and do not block unrelated edits.
 
-The Players directory and season roster open the same read-only
-player summary. Its category charts and match trend share a reporting scope
+The Players directory and season roster use the same row activation, keyboard
+links, sort headings and action-menu behavior. Both open the same player
+summary. Keep profile details and Archive/Delete in the top player card,
+with season assignments and membership actions in a separate section below.
+**Edit details** opens one editor with a choice between Player profile and
+the player’s season memberships. **Edit season details** preselects that
+membership in the same editor. Saving one scope does not write to the other.
+
+Open **Compare players** from **Player statistics**. The category charts and
+match trend share a reporting scope
 with the separate **Player comparison** page. Show reference values as
 dashed marks in a ±25% band on each metric's observed range. Player Summary
 uses other players as its reference. Player Comparison offers **Mean**,
 **Median**, or **None** and uses one benchmark per metric from eligible
 players in the filtered report, regardless of who is displayed. Show a
-player's profile preferred-position badge next to their name when set.
+player's profile position next to their name, labeled **Preferred position**
+to distinguish it from the position actually played.
 Use directional red-to-green performance feedback in the single-player
 report and distinct player colors when comparing players. Display attempt
 volume with rates, matches and sets played out of the report totals, and

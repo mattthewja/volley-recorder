@@ -505,7 +505,8 @@ kbd { display: inline-grid; place-items: center; min-width: 1.15rem; min-height:
 .roster-drag-overlay .roster-drag-handle { color: var(--accent); }
 .roster-drag-overlay .text-button { border: 1px solid transparent; font-size: 0.875rem; font-weight: 620; line-height: 1.2; }
 .roster-drag-overlay .roster-row-tools { text-align: end; }
-.roster-detail-grid .roster-row-tools { width: 1%; padding-inline: 0.25rem; text-align: end; }
+:is(.roster-table, .directory-table) .roster-row-tools { width: 1%; padding-inline: 0.25rem; text-align: end; }
+.comparison-preferred-position { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; }
 .roster-detail-grid th:first-child { padding-inline-start: 0.25rem; }
 .roster-detail-grid thead th:first-child button { margin-inline-start: 1.95rem; }
 .roster-drag-handle, .roster-actions-trigger {

@@ -23,9 +23,10 @@ type Props = {
   seasons: Season[];
   compare: boolean;
   initialSelection?: ReportSelection;
+  onCompare: (selection: ReportSelection) => void;
 };
 
-export function PlayerReporting({ player, players, roles, memberships, matches, season, seasons, compare, initialSelection }: Props) {
+export function PlayerReporting({ player, players, roles, memberships, matches, season, seasons, compare, initialSelection, onCompare }: Props) {
   const [selection, setSelection] = useState(() => initialSelection ?? initialReportSelection(season?.id));
   const { category, countMode } = selection;
   const [reference, setReference] = useState<ReferenceSelection>({ mode: "mean", peers: { kind: "all" } });
@@ -49,7 +50,10 @@ export function PlayerReporting({ player, players, roles, memberships, matches, 
 
   return <section className="player-report" aria-labelledby="player-report-heading">
     <div className={compare ? "panel comparison-panel" : undefined}>
-      <h2 id="player-report-heading">{compare ? "Compare statistics" : "Player statistics"}</h2>
+      <div className="section-heading">
+        <h2 id="player-report-heading">{compare ? "Compare statistics" : "Player statistics"}</h2>
+        {!compare && <button type="button" onClick={() => onCompare(selection)}>Compare players</button>}
+      </div>
       <ReportControls selection={selection} season={season} seasons={seasons} onChange={setSelection}>
         <div className="toolbar comparison-controls">
           {compare && <button type="button" aria-haspopup="dialog" onClick={() => setPicker("players")}>
@@ -151,7 +155,9 @@ function Comparison({ players, report, metrics, mode, reference, referenceLabel,
           {shown.map(({ id, label, color, preferredPosition, positionColor }) => <li className="comparison-player-card" key={id}>
             <div className="comparison-player-heading">
               <h4><span className="player-swatch" style={{ backgroundColor: color }} aria-hidden="true" />{label}</h4>
-              {preferredPosition && <PositionBadge position={preferredPosition} color={positionColor} />}
+               {preferredPosition && <span className="comparison-preferred-position">
+                 <small>Preferred position</small> <PositionBadge position={preferredPosition} color={positionColor} />
+               </span>}
             </div>
             <ParticipationSummary report={report} playerId={id} />
           </li>)}

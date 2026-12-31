@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rows. While reordering, the row follows the pointer and settles into an
   animated insertion gap. The action menu reveals its options from the row’s
   ellipsis. The roster toolbar groups creation and roster options separately.
+- Players and roster views share row navigation, sortable headings and action
+  menus. Player details separates profile actions, season details and comparison.
+  The same editor opens for the profile or a chosen season membership.
 
 ## [0.1.0-preview.2] - 2026-12-30
 
