@@ -16,6 +16,7 @@ import type { OpenSetRecording } from "../model/recording";
 import type { Preferences } from "../model/preferences";
 import { useTask } from "./useTask";
 import { ActionDialog } from "../ui/ActionDialog";
+import { PageBack } from "../ui/PageBack";
 import { Toast, useToast } from "../ui/Toast";
 import { CourtMark, ViewIcon } from "../ui/VisualIdentity";
 import { prepareFeedback } from "../ui/feedback";
@@ -198,7 +199,33 @@ export function App() {
   const showSeasons = screen === "seasons" || (screen === "season" && !season);
   const detailSeason = data.seasons.find(({ id }) => id === detail?.seasonId);
   const detailPlayer = detail?.kind === "player" ? data.players.find(({ id }) => id === detail.playerId) : undefined;
+  const playerReturn = detail?.kind === "player" && detail.origin === "roster"
+    ? "Back to season roster" : showSeasons ? "Back to all players" : "Back to players";
+  const closeDetail = () => openDetail();
+  let back: { label: string; onBack: () => void } | undefined;
+  if (detail?.kind === "player" && (detail.view !== "edit" || !detailPlayer)) {
+    back = detail.view === "compare" && detailPlayer
+      ? { label: "Back to player summary", onBack: () => openDetail({ ...detail, view: "summary" }) }
+      : { label: playerReturn, onBack: closeDetail };
+  } else if (detail?.kind === "season" && !detailSeason) {
+    back = { label: "Back to seasons", onBack: closeDetail };
+  } else if (!detail && screen === "season" && season) {
+    back = { label: "Back to seasons", onBack: () => navigate("seasons") };
+  } else if (!detail && screen === "roles") {
+    back = {
+      label: { seasons: "Back to seasons", players: "Back to players", settings: "Back to Settings" }[rolesFrom],
+      onBack: () => navigate(rolesFrom),
+    };
+  }
+  const workspaceNav = <nav className="app-nav" aria-label="Workspace pages" data-active={activePage}>
+    {([["seasons", "Seasons"], ["players", "Players"]] as const).map(([id, label]) =>
+      <button key={id} aria-pressed={activePage === id} disabled={busy}
+        onClick={() => navigate(id)}><ViewIcon name={id} />{label}</button>)}
+    <button className="settings-entry" aria-label="Settings" title="Settings" aria-pressed={activePage === "settings"}
+      disabled={busy} onClick={() => navigate("settings")}><ViewIcon name="settings" /></button>
+  </nav>;
   return <main>
+    {back && <PageBack key={back.label} {...back} disabled={busy} navigation={detail ? undefined : workspaceNav} />}
     {busy && <p className={reorderingRoster ? "sr-only" : undefined} role="status">Working…</p>}
     <Toast {...toast} />
     {error && <p className="error" role="alert">{error}</p>}
@@ -206,9 +233,6 @@ export function App() {
       onSave={changeDirectory} onCancel={() => openDetail()} />}
     {detail?.kind === "player" && detailPlayer && detail.view !== "edit" && <>
       {detail.view === "summary" ? <>
-        <button disabled={busy} onClick={() => openDetail()}>
-          {detail.origin === "roster" ? "Back to season roster" : showSeasons ? "Back to all players" : "Back to players"}
-        </button>
         <PlayerSummary player={detailPlayer} players={data.players} busy={busy}
           actions={<PlayerProfileActions player={detailPlayer} busy={busy} onChange={changeDirectory}
             onRemove={removeRecord} notify={toast.notify} />}
@@ -217,10 +241,7 @@ export function App() {
         <PlayerSeasonDetails key={`${detailPlayer.id}:${detailSeason?.id}`} player={detailPlayer} overview={data}
           initialSeasonId={detail.editSeasonId ?? detailSeason?.id} busy={busy} onChange={changeDirectory} onRemove={removeRecord}
           onEditSeason={(editSeasonId) => openDetail({ ...detail, view: "edit", fromSummary: true, editSeasonId })} />
-      </> : <>
-        <button onClick={() => openDetail({ ...detail, view: "summary" })}>Back to player summary</button>
-        <h1>Player comparison</h1>
-      </>}
+      </> : <h1>Player comparison</h1>}
       <PlayerReporting player={detailPlayer} players={data.players} roles={data.roles} memberships={data.memberships} matches={data.matches}
         season={detailSeason} seasons={data.seasons}
         compare={detail.view === "compare"} initialSelection={detail.reportSelection}
@@ -237,19 +258,11 @@ export function App() {
            if (saved) toast.notify("Player details saved.");
            return saved;
          }} onCancel={() => openDetail(detail.fromSummary ? { ...detail, view: "summary" } : undefined)} />}
-    {detail && (detail.kind === "season" ? !detailSeason : !detailPlayer) &&
-      <button disabled={busy} onClick={() => openDetail()}>Back</button>}
     <div hidden={detail !== undefined}>
-      <header className="app-header">
+      {!back && <header className="app-header">
         <div className="app-brand"><CourtMark /><h1>Volley Recorder</h1></div>
-        <nav className="app-nav" aria-label="Workspace pages" data-active={activePage}>
-          {([["seasons", "Seasons"], ["players", "Players"]] as const).map(([id, label]) =>
-            <button key={id} aria-pressed={activePage === id} disabled={busy}
-              onClick={() => navigate(id)}><ViewIcon name={id} />{label}</button>)}
-          <button className="settings-entry" aria-label="Settings" title="Settings" aria-pressed={activePage === "settings"}
-            disabled={busy} onClick={() => navigate("settings")}><ViewIcon name="settings" /></button>
-        </nav>
-      </header>
+        {workspaceNav}
+      </header>}
        {activePage === "settings" && <div hidden={screen !== "settings"}><Settings data={data} busy={busy}
          run={run} onRestored={(restored) => {
            histories.current.clear();
@@ -274,9 +287,7 @@ export function App() {
        {screen === "roles" && <PlayerRoles roles={data.roles} teamRoles={data.team_roles} yearOptions={data.year_options} busy={busy}
          onChange={(change) => saveRoleChange(() => desktop.changeRole(change))}
          onTeamRoleChange={(change) => saveRoleChange(() => desktop.changeTeamRole(change))}
-         onYearOptionChange={(change) => saveRoleChange(() => desktop.changeYearOption(change))}
-         onBack={() => navigate(rolesFrom)}
-         backLabel={{ seasons: "Back to Seasons", players: "Back to Players", settings: "Back to Settings" }[rolesFrom]} />}
+          onYearOptionChange={(change) => saveRoleChange(() => desktop.changeYearOption(change))} />}
        <div hidden={!showSeasons}>
          <SeasonsOverview overview={data} busy={busy} onOpen={openSeason} onRemove={removeRecord}
            onEdit={(id) => openDetail({ kind: "season", seasonId: id })}
@@ -297,7 +308,7 @@ export function App() {
          })} /></div>}
        {screen === "season" && season && <SeasonWorkspace key={season.id}
          overview={data} season={season} busy={busy} run={run} reload={load}
-          onBack={() => navigate("seasons")} onOpen={openMatch} onRemove={removeRecord} notify={toast.notify}
+           onOpen={openMatch} onRemove={removeRecord} notify={toast.notify}
           onChange={async (change) => {
             if (change.kind !== "reorder_roster") return saveWithFeedback(() => persistDirectory(change));
             setReorderingRoster(true);
@@ -312,11 +323,11 @@ export function App() {
          onEditPlayer={(playerId, seasonId) => openDetail({ kind: "player", playerId, seasonId, editSeasonId: seasonId, view: "edit", origin: "roster" })}
          onManageRoles={() => setRolesDialog("positions")} onManageYears={() => setRolesDialog("year_options")} />}
     </div>
-      {rolesDialog && <PlayerRoles modal initialCatalog={rolesDialog} roles={data.roles} teamRoles={data.team_roles} yearOptions={data.year_options} busy={busy}
+       {rolesDialog && <PlayerRoles initialCatalog={rolesDialog} roles={data.roles} teamRoles={data.team_roles} yearOptions={data.year_options} busy={busy}
         onChange={(change) => saveRoleChange(() => desktop.changeRole(change))}
         onTeamRoleChange={(change) => saveRoleChange(() => desktop.changeTeamRole(change))}
         onYearOptionChange={(change) => saveRoleChange(() => desktop.changeYearOption(change))}
-        onBack={() => setRolesDialog(undefined)} backLabel={detail || rolesDialog === "positions" ? "Back to player form" : "Back to season roster"} />}
+         onClose={() => setRolesDialog(undefined)} />}
     {pendingScreen && <ActionDialog title="Discard Settings changes?" submitLabel="Discard changes"
       onClose={() => setPendingScreen(undefined)} onSave={async () => {
          setSettingsDirty(false);

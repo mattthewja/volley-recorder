@@ -16,26 +16,24 @@ type Props = {
   onChange: (change: RoleChange) => Promise<string | null>;
   onTeamRoleChange: (change: NamedRosterOptionChange) => Promise<string | null>;
   onYearOptionChange: (change: NamedRosterOptionChange) => Promise<string | null>;
-  onBack: () => void;
-  backLabel: string;
+  onClose?: () => void;
 };
 
-export function PlayerRoles({ roles, teamRoles, yearOptions, busy, onChange, onTeamRoleChange, onYearOptionChange, onBack, backLabel, modal,
-  initialCatalog = "positions" }: Props & { modal?: boolean; initialCatalog?: RoleCatalog }) {
+export function PlayerRoles({ roles, teamRoles, yearOptions, busy, onChange, onTeamRoleChange, onYearOptionChange, onClose,
+  initialCatalog = "positions" }: Props & { initialCatalog?: RoleCatalog }) {
   const [catalog, setCatalog] = useState(initialCatalog);
   const [editing, setEditing] = useState<"new" | Role>();
   const toast = useToast();
   const dialog = useRef<HTMLDialogElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
+  const modal = Boolean(onClose);
   useEffect(() => {
     if (modal) dialog.current?.showModal();
-    else heading.current?.focus();
   }, [modal]);
 
-  function back() {
+  function close() {
     dialog.current?.close();
-    onBack();
+    onClose?.();
   }
 
   const positions = <>
@@ -89,8 +87,7 @@ export function PlayerRoles({ roles, teamRoles, yearOptions, busy, onChange, onT
   </>;
 
   const content = <>
-    <button type="button" disabled={busy} onClick={back}>{backLabel}</button>
-    <h2 id={titleId} ref={heading} tabIndex={-1}>Roster options</h2>
+    <h2 id={titleId}>Roster options</h2>
     <div className="toolbar" role="group" aria-label="Roster catalogs">
       <button type="button" disabled={busy} aria-pressed={catalog === "positions"}
         onClick={() => setCatalog("positions")}>Volleyball positions</button>
@@ -111,7 +108,7 @@ export function PlayerRoles({ roles, teamRoles, yearOptions, busy, onChange, onT
   if (modal) return <dialog ref={dialog} className="player-roles-dialog" aria-labelledby={titleId} onCancel={(event) => {
     if (event.target !== event.currentTarget) return;
     event.preventDefault();
-    if (!busy) back();
-  }}>{content}</dialog>;
+    if (!busy) close();
+  }}>{content}<div className="toolbar"><button type="button" disabled={busy} onClick={close}>Close</button></div></dialog>;
   return <section className="panel player-roles-page" aria-labelledby={titleId}>{content}</section>;
 }
